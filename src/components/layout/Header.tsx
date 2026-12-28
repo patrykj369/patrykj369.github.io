@@ -6,14 +6,23 @@ import { profile } from "../../data/profile";
 import { IconButton } from "../common/IconButton";
 import { InteractiveButton } from "../common/InteractiveButton";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
+import type { Theme } from "../../hooks/useTheme";
+import { ThemeSwitcher } from "../ui/ThemeSwitcher";
 import { MobileMenu } from "./MobileMenu";
 
 interface HeaderProps {
   activeSection: SectionId;
   onOpenCv: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
-export const Header = ({ activeSection, onOpenCv }: HeaderProps) => {
+export const Header = ({
+  activeSection,
+  onOpenCv,
+  theme,
+  onToggleTheme,
+}: HeaderProps) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -48,6 +57,7 @@ export const Header = ({ activeSection, onOpenCv }: HeaderProps) => {
             {t("cv.open")}
           </InteractiveButton>
           <LanguageSwitcher />
+          <ThemeSwitcher theme={theme} onToggle={onToggleTheme} />
           <IconButton
             className="site-header__menu"
             aria-expanded={open}

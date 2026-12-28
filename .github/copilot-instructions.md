@@ -330,7 +330,7 @@ Wymagane są:
 rel="noopener noreferrer"
 ```
 
-8. Nie zapisuj w `localStorage` niczego poza kodem wybranego języka.
+8. Nie zapisuj w `localStorage` niczego poza kodem wybranego języka i wybranym motywem (`portfolio.theme`).
 9. W `sessionStorage` można zapisać wyłącznie techniczną flagę `portfolio.intro.seen`.
 10. Dodaj Dependabot dla npm i GitHub Actions.
 11. Nie ignoruj automatycznie podatności wysokiego lub krytycznego poziomu.
@@ -504,15 +504,16 @@ Wymagania obowiązujące przy kolejnych zmianach:
 
 Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią, w tym reguły hero, orbit, `PortfolioPreloader`, `SectionReveal`, kart, zakaz canvasu oraz wymaganie Motion for React.
 
-1. Strona to jeden dzień nad chmurami: start nad morzem chmur, zejście w chmury przy przewijaniu, projekty od świtu do zmierzchu i kontakt pod nocnym niebem.
-2. Niebo jest w `src/sky`: `shader.ts` rysuje chmury (WebGL bez bibliotek), `palettes.ts` opisuje światło każdej pory dnia. `SkyStage` łączy je z przewijaniem.
-3. Niebo rysuje się tylko wtedy, gdy je widać, najwyżej 30 razy na sekundę. Na wolnym komputerze najpierw maleje rozdzielczość, potem zostaje nieruchomy obraz. Nie dodawaj innych animacji w pętli.
-4. Obrazy w `public/images/sky` pochodzą z tego samego shadera. Każdy projekt ma inną porę dnia (`hour` w `src/data/projects.ts`).
+1. Strona to jeden lot nad chmurami. Jasny motyw prowadzi od poranka do nocy, ciemny od wschodu księżyca do wschodu słońca.
+2. Niebo jest w `src/sky`: `shader.ts` rysuje chmury (WebGL bez bibliotek), `palettes.ts` opisuje światło każdej pory. `SkyStage` łączy je z przewijaniem i motywem.
+3. Niebo jest żywe na całej stronie, najwyżej 30 razy na sekundę, a za mgłą 20 razy i w małej rozdzielczości. Na wolnym komputerze najpierw maleje rozdzielczość, potem zostaje nieruchomy obraz. Nie dodawaj innych animacji w pętli.
+4. Obrazy w `public/images/sky` pochodzą z tego samego shadera. Każdy projekt ma własne światło w obu motywach (`hours` w `src/data/projects.ts`).
 5. Każda treść jest w HTML. Niebo ma `aria-hidden` i nie niesie informacji.
-6. Tekst na mgle jest granatowy, tekst na niebie biały (`.on-sky`). Zachowaj kontrast AA także nad jasnymi chmurami.
-7. Jedna rodzina pisma: Hanken Grotesk, duże nagłówki w cienkiej odmianie. Bez kafelków, poświat, siatek w tle, udawanego terminala i ekranu ładowania.
-8. Dane o wdrożeniu pochodzą z GitHub Actions (`useDeployment`). Gdy GitHub nie odpowiada, nie pokazuj nic. Nie wpisuj wartości na stałe.
-9. Przy reduced motion chmury stoją, a zejście jest zwykłym przenikaniem.
+6. Kolor tekstu wynika z tła: `data-tone` (`sky`, `glass`, `mist`) i `data-theme`. Zachowaj kontrast AA w obu motywach.
+7. Nazwa projektu stoi obok opisu i zostaje na ekranie, gdy opis się przewija. Nie rozdzielaj ich pustą przestrzenią.
+8. Jedna rodzina pisma: Hanken Grotesk, duże nagłówki w cienkiej odmianie. Bez poświat, siatek w tle, udawanego terminala i ekranu ładowania.
+9. Dane o wdrożeniu pochodzą z GitHub Actions (`useDeployment`). Gdy GitHub nie odpowiada, nie pokazuj nic. Nie wpisuj wartości na stałe.
+10. Przy reduced motion chmury stoją, a tekst jest widoczny od razu.
 
 ## Styl redakcyjny
 

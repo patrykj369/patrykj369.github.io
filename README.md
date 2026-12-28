@@ -15,9 +15,12 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - Full PL/EN localization with i18next and URL language sharing (`?lang=pl` / `?lang=en`)
 - Language persistence in localStorage (`portfolio.language`)
 - Semantic one-page architecture with accessible section navigation
-- One day above the clouds: a live sea of clouds at the start, a descent into it with the scroll, a clearing with its own light for every project, and a night sky at the contact section
-- Clouds drawn by one small WebGL shader without a 3D library, at up to 30 frames per second, paused whenever the sky is out of sight, with a still picture when WebGL is missing or slow
+- One flight above the clouds: a live sky behind the whole page, a descent into the clouds with the scroll, separate light for every project
+- Light theme from morning to night, dark theme from moonrise to sunrise; follows the system until the visitor picks one (`portfolio.theme` in localStorage)
+- Clouds drawn by one small WebGL shader without a 3D library, at up to 30 frames per second, at low resolution behind text, with a still picture when WebGL is missing or slow
 - Interactive list of parts with descriptions for every project
+- Technologies linked to the projects that use them
+- Text that comes out of the mist with CSS scroll-driven animations where the browser supports them
 - Last deployment and its measured stages read from GitHub Actions, hidden when GitHub does not answer
 - Short printable CV
 - Data-driven sections for expertise, experience, project case study, and academic profile
@@ -42,7 +45,7 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - `src/sections`: page sections
 - `src/data`: domain data for profile/experience/projects/academic
 - `src/i18n`: i18next setup and locale files
-- `src/hooks`: reusable hooks (`useLanguage`, `useActiveSection`, `useMediaQuery`, `useDeployment`)
+- `src/hooks`: reusable hooks (`useLanguage`, `useActiveSection`, `useMediaQuery`, `useDeployment`, `useTheme`)
 - `public`: static assets, metadata files, and project images
 
 ## Local Development
@@ -124,7 +127,7 @@ Language resolution order:
 ## Adding a New Portfolio Project
 
 1. Add project object in `src/data/projects.ts`.
-2. Pick its light with `hour`, and describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
+2. Pick its light for both themes with `hours`, and describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
 3. Add translation keys in `src/i18n/locales/pl.json` and `src/i18n/locales/en.json`.
 4. Add local images in `public/projects/<project-id>/`.
 5. Run `npm run check` and `npm run build`.

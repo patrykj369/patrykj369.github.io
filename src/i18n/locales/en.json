@@ -15,7 +15,9 @@
     "orcid": "ORCID",
     "email": "Mail",
     "mobileNavigation": "Mobile navigation",
-    "primaryNavigation": "Primary navigation"
+    "primaryNavigation": "Primary navigation",
+    "darkTheme": "Switch to the dark theme",
+    "lightTheme": "Switch to the light theme"
   },
   "navigation": {
     "home": "Home",
@@ -69,7 +71,9 @@
         "title": "Automation, Security & Data",
         "description": "Scripting, process automation, security controls, and database engineering."
       }
-    }
+    },
+    "usedIn": "Used in projects",
+    "hint": "Underlined technologies lead to the projects where I use them."
   },
   "experience": {
     "title": "Experience",
@@ -113,8 +117,7 @@
     "subtitle": "Practical projects covering cloud infrastructure, IaC, CI/CD, automation and security.",
     "actions": {
       "viewRepository": "View repository",
-      "projectGallery": "Project gallery",
-      "hideProjectGallery": "Hide gallery"
+      "projectGallery": "Project gallery"
     },
     "featured": {
       "title": "Azure Terraform Docker Guestbook (Under development)",

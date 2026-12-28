@@ -8,6 +8,7 @@ import { navigation } from "./data/navigation";
 import { profile } from "./data/profile";
 import { useActiveSection } from "./hooks/useActiveSection";
 import { useDeployment } from "./hooks/useDeployment";
+import { useTheme } from "./hooks/useTheme";
 import { AboutSection } from "./sections/AboutSection";
 import { AcademicSection } from "./sections/AcademicSection";
 import { ContactSection } from "./sections/ContactSection";
@@ -44,6 +45,7 @@ const personSchema = JSON.stringify({
 function App() {
   const activeSection = useActiveSection(sectionIds);
   const deployment = useDeployment();
+  const { theme, toggle } = useTheme();
   const [cvOpen, setCvOpen] = useState(false);
 
   useEffect(() => {
@@ -55,11 +57,13 @@ function App() {
   return (
     <>
       <div className="app">
-        <SkyStage />
+        <SkyStage theme={theme} />
         <SkipLink />
         <Header
           activeSection={activeSection}
           onOpenCv={() => setCvOpen(true)}
+          theme={theme}
+          onToggleTheme={toggle}
         />
         <main id="main-content">
           <HomeSection />

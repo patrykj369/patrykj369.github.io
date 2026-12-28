@@ -80,7 +80,7 @@ export const MobileMenu = ({
             <a
               key={item.id}
               href={`#${item.id}`}
-              className="rounded-full px-4 py-3 text-lg text-[var(--text)] hover:bg-white"
+              className="rounded-full px-4 py-3 text-lg text-[var(--text)] hover:bg-[var(--pill)]"
               onClick={onClose}
               aria-current={activeSection === item.id ? "location" : undefined}
             >

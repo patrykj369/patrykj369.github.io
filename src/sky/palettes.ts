@@ -32,6 +32,22 @@ const day: Palette = {
   stars: 0,
 };
 
+const night: Palette = {
+  ...day,
+  sun: [0.52, 0.3, -1],
+  sunColour: [0.62, 0.78, 1],
+  disc: 5200,
+  glow: 0.1,
+  horizon: [0.1, 0.2, 0.38],
+  middle: [0.025, 0.07, 0.18],
+  zenith: [0.006, 0.016, 0.05],
+  shade: [0.012, 0.03, 0.08],
+  body: [0.08, 0.15, 0.3],
+  haze: [0.09, 0.18, 0.34],
+  stars: 1,
+};
+
+/** The light theme flies through a day, the dark one through a night. */
 export const palettes = {
   day,
   dawn: {
@@ -84,20 +100,101 @@ export const palettes = {
     haze: [0.84, 0.5, 0.42],
     stars: 0.35,
   },
-  night: {
+  night,
+  moonrise: {
+    ...night,
+    sun: [0.56, 0.055, -1],
+    sunColour: [0.8, 0.88, 1],
+    disc: 2600,
+    glow: 0.2,
+    horizon: [0.12, 0.24, 0.44],
+    haze: [0.11, 0.22, 0.4],
+    body: [0.11, 0.2, 0.37],
+  },
+  sunrise: {
     ...day,
-    sun: [0.52, 0.3, -1],
-    sunColour: [0.62, 0.78, 1],
-    disc: 5200,
-    glow: 0.1,
-    horizon: [0.1, 0.2, 0.38],
-    middle: [0.025, 0.07, 0.18],
-    zenith: [0.006, 0.016, 0.05],
-    shade: [0.012, 0.03, 0.08],
-    body: [0.08, 0.15, 0.3],
-    haze: [0.09, 0.18, 0.34],
-    stars: 1,
+    sun: [0.45, 0.05, -1],
+    sunColour: [1, 0.68, 0.46],
+    disc: 4000,
+    glow: 0.36,
+    horizon: [0.9, 0.62, 0.5],
+    middle: [0.2, 0.35, 0.62],
+    zenith: [0.025, 0.09, 0.26],
+    shade: [0.09, 0.14, 0.29],
+    body: [0.38, 0.38, 0.55],
+    haze: [0.84, 0.6, 0.52],
+    stars: 0.1,
+  },
+  evening: {
+    ...night,
+    sun: [-0.45, 0.01, -1],
+    sunColour: [1, 0.46, 0.34],
+    disc: 9000,
+    glow: 0.2,
+    horizon: [0.5, 0.32, 0.38],
+    middle: [0.09, 0.14, 0.32],
+    zenith: [0.01, 0.026, 0.09],
+    shade: [0.025, 0.045, 0.13],
+    body: [0.17, 0.2, 0.37],
+    haze: [0.44, 0.3, 0.37],
+    stars: 0.6,
+  },
+  midnight: {
+    ...night,
+    sun: [-0.5, 0.42, -1],
+    horizon: [0.06, 0.2, 0.32],
+    haze: [0.06, 0.19, 0.3],
+    body: [0.06, 0.18, 0.3],
+  },
+  moonlit: {
+    ...night,
+    sun: [0.3, 0.2, -1],
+    sunColour: [0.8, 0.88, 1],
+    disc: 3000,
+    glow: 0.26,
+    horizon: [0.17, 0.31, 0.52],
+    middle: [0.045, 0.12, 0.28],
+    body: [0.17, 0.28, 0.47],
+    haze: [0.16, 0.3, 0.5],
+    stars: 0.7,
+  },
+  predawn: {
+    ...night,
+    sun: [0.45, 0.0, -1],
+    sunColour: [1, 0.64, 0.46],
+    disc: 9000,
+    glow: 0.3,
+    horizon: [0.62, 0.5, 0.55],
+    middle: [0.13, 0.24, 0.47],
+    zenith: [0.02, 0.055, 0.17],
+    shade: [0.06, 0.1, 0.23],
+    body: [0.27, 0.32, 0.5],
+    haze: [0.56, 0.47, 0.54],
+    stars: 0.4,
   },
 } satisfies Record<string, Palette>;
 
 export type Hour = keyof typeof palettes;
+
+type Mutable = { -readonly [K in keyof Palette]: Palette[K] };
+
+/** A palette on the way from one light to another. */
+export const blendPalettes = (
+  from: Palette,
+  to: Palette,
+  amount: number,
+): Palette => {
+  const mix = (a: number, b: number) => a + (b - a) * amount;
+  const result: Mutable = { ...to };
+  for (const key of Object.keys(to) as (keyof Palette)[]) {
+    const a = from[key];
+    const b = to[key];
+    Object.assign(result, {
+      [key]:
+        typeof a === "number" || typeof b === "number"
+          ? mix(a as number, b as number)
+          : [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])],
+    });
+  }
+  return result;
+};

@@ -11,16 +11,17 @@ export const ExperienceSection = () => {
         <h2 className="heading">{t("experience.title")}</h2>
         <p className="lead">{t("experience.subtitle")}</p>
       </div>
-      <ol>
+      <ol className="career">
         {experienceItems.map((item) => (
           <li key={item.id} className="job">
+            <p className="job__year" aria-hidden="true">
+              {item.since}
+            </p>
             <div>
               <h3>{t(item.titleKey)}</h3>
               <p>{item.company}</p>
               <p className="muted">{t(item.dateKey)}</p>
-            </div>
-            <div>
-              <p>{t(item.descriptionKey)}</p>
+              <p className="job__text">{t(item.descriptionKey)}</p>
               <TechLine items={item.tags ?? []} />
             </div>
           </li>

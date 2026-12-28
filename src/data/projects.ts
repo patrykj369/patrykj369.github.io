@@ -5,6 +5,7 @@ import {
   networkLabTopology,
   type ProjectTopology,
 } from "./topologies";
+import type { Theme } from "../hooks/useTheme";
 import type { Hour } from "../sky/palettes";
 
 export type ProjectSlug = "guestbook" | "network" | "aftory" | "homelab";
@@ -16,8 +17,8 @@ export interface PortfolioProject {
   id: string;
   /** Anchor of the project. */
   slug: ProjectSlug;
-  /** Light over the project. The page runs from morning to night. */
-  hour: Hour;
+  /** Light over the project in the light and in the dark theme. */
+  hours: Record<Theme, Hour>;
   /** Short name for lists. */
   shortName: string;
   translationKey: string;
@@ -38,7 +39,7 @@ export const projects: PortfolioProject[] = [
   {
     id: "azure-terraform-docker-guestbook",
     slug: "guestbook",
-    hour: "dawn",
+    hours: { light: "dawn", dark: "evening" },
     shortName: "Guestbook",
     translationKey: "projects.featured",
     points: ["goal", "solution"],
@@ -92,7 +93,7 @@ export const projects: PortfolioProject[] = [
   {
     id: "azure-network-infrastructure-lab",
     slug: "network",
-    hour: "noon",
+    hours: { light: "noon", dark: "midnight" },
     shortName: "Network Lab",
     translationKey: "projects.networkLab",
     points: ["goal", "solution", "result"],
@@ -126,7 +127,7 @@ export const projects: PortfolioProject[] = [
   {
     id: "aftory",
     slug: "aftory",
-    hour: "golden",
+    hours: { light: "golden", dark: "moonlit" },
     shortName: "Aftory",
     translationKey: "projects.aftory",
     points: ["goal", "solution", "stack"],
@@ -149,7 +150,7 @@ export const projects: PortfolioProject[] = [
   {
     id: "homelab",
     slug: "homelab",
-    hour: "dusk",
+    hours: { light: "dusk", dark: "predawn" },
     shortName: "HomeLab",
     translationKey: "projects.homeLab",
     points: ["goal", "status", "next"],

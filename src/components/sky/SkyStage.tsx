@@ -1,40 +1,65 @@
 import { useEffect, useRef, useState } from "react";
+import { projects } from "../../data/projects";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { palettes } from "../../sky/palettes";
+import type { Theme } from "../../hooks/useTheme";
+import { blendPalettes, palettes, type Hour } from "../../sky/palettes";
 import { createSky } from "../../sky/sky";
 
-/** Part of the page seen above the clouds: the start or the end. */
-type Scene = "day" | "night";
+/** Pixels per frame, and the least that still looks like clouds. */
+const BUDGET = { wide: 620_000, narrow: 260_000, least: 100_000 };
+/** Share of the mist that covers the sky behind plain text. */
+const VEIL = 0.86;
 
-const FRAME_MS = 1000 / 30;
-/** Pixels drawn per frame, and the least that still looks like clouds. */
-const BUDGET = { wide: 620_000, narrow: 260_000, least: 110_000 };
+const ends: Record<Theme, { home: Hour; contact: Hour }> = {
+  light: { home: "day", contact: "night" },
+  dark: { home: "moonrise", contact: "sunrise" },
+};
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-/** How far the reader is from the clear sky, for each end of the page. */
-const readScroll = () => {
+/** What the reader looks at: which light, and how much mist is in front. */
+const readScroll = (theme: Theme) => {
   const height = window.innerHeight || 1;
-  const contact = document.getElementById("contact");
-  const top = contact?.getBoundingClientRect().top ?? Infinity;
-  const night = top < height;
+  const edges = (id: string) => {
+    const box = document.getElementById(id)?.getBoundingClientRect();
+    return { top: box?.top ?? Infinity, bottom: box?.bottom ?? Infinity };
+  };
+  const dive = clamp(window.scrollY / (height * 0.7));
+  const places = projects.map(({ slug, hours }) => ({
+    hour: hours[theme] as Hour,
+    ...edges(slug),
+  }));
+  const last = places[places.length - 1];
+  const inProjects =
+    clamp((height * 0.85 - places[0].top) / (height * 0.35)) *
+    clamp((last.bottom - height * 0.5) / (height * 0.4));
+  const arrival = clamp((height * 0.5 - edges("contact").top) / (height * 0.8));
+
+  let hour = places.findLast(({ top }) => top < height * 0.6)?.hour;
+  hour ??= dive < 1 ? ends[theme].home : places[0].hour;
+  if (last.bottom < height * 0.4) hour = ends[theme].contact;
+
   return {
-    scene: (night ? "night" : "day") as Scene,
-    dive: night
-      ? 1 - clamp((height * 0.5 - top) / (height * 0.8))
-      : clamp(window.scrollY / (height * 0.7)),
+    hour,
+    dive,
+    arrival,
+    veil:
+      VEIL *
+      (1 - Math.max(1 - clamp((dive - 0.3) * 1.55), inProjects, arrival)),
   };
 };
 
 /**
- * The sky behind the page. It is drawn only while it can be seen: between the
- * start and the contact section the page stays inside the clouds.
+ * The sky behind the whole page. Its light follows the scroll and the theme,
+ * and scrolling pushes the flight forward.
  */
-export const SkyStage = () => {
+export const SkyStage = ({ theme }: { theme: Theme }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [scene, setScene] = useState<Scene>("day");
+  const [hour, setHour] = useState<Hour>(ends[theme].home);
   const [live, setLive] = useState(false);
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // Survives a change of theme, so the sun sets instead of switching off.
+  const lightRef = useRef(palettes[hour]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -43,32 +68,47 @@ export const SkyStage = () => {
     const sky = createSky(canvas);
     let budget = window.innerWidth < 760 ? BUDGET.narrow : BUDGET.wide;
     let working = sky !== null;
-    let state = readScroll();
+    let state = readScroll(theme);
     let frame = 0;
     let drawnAt = 0;
     let slow = 0;
+    let altitude = 0.62;
+    let travel = window.scrollY;
     let look: [number, number] = [0, 0];
     let target: [number, number] = [0, 0];
 
-    const hidden = () => state.dive >= 1 || document.hidden;
+    const veiled = () => state.veil > VEIL * 0.9;
 
-    const draw = (now: number) => {
+    const draw = (now: number, elapsed: number) => {
       if (!sky) return;
-      // The canvas may still be hidden, its size is always the window.
       const { innerWidth: width, innerHeight: height } = window;
+      // Behind the mist nobody sees detail, so it is not drawn.
+      const pixels = veiled() ? Math.min(budget, BUDGET.least) : budget;
       const scale = Math.min(
         window.devicePixelRatio || 1,
-        Math.sqrt(budget / Math.max(1, width * height)),
+        Math.sqrt(pixels / Math.max(1, width * height)),
       );
+      const ease = (seconds: number) =>
+        still ? 1 : 1 - Math.exp(-Math.min(elapsed, 100) / 1000 / seconds);
+      const wanted = still
+        ? 0.62
+        : 0.62 - state.dive * 1.7 * (state.veil / VEIL);
+      altitude += (wanted - altitude) * ease(0.18);
+      travel += (window.scrollY - travel) * ease(0.25);
       look = [
-        look[0] + (target[0] - look[0]) * 0.05,
-        look[1] + (target[1] - look[1]) * 0.05,
+        look[0] + (target[0] - look[0]) * ease(0.6),
+        look[1] + (target[1] - look[1]) * ease(0.6),
       ];
+      lightRef.current = blendPalettes(
+        lightRef.current,
+        palettes[state.hour],
+        ease(0.7),
+      );
       sky.draw(
         {
-          palette: palettes[state.scene],
-          time: (state.scene === "night" ? 420 : 20) + (still ? 0 : now / 1000),
-          altitude: 0.62 + look[1] * 0.12 - (still ? 0 : state.dive * 1.7),
+          palette: lightRef.current,
+          time: 20 + (still ? 0 : now / 1000 + travel * 0.012),
+          altitude: altitude + look[1] * 0.12,
           look,
         },
         Math.max(1, Math.round(width * scale)),
@@ -78,11 +118,13 @@ export const SkyStage = () => {
 
     const tick = (now: number) => {
       frame = 0;
-      if (!working || hidden()) return;
+      if (!working || document.hidden) return;
       const elapsed = now - drawnAt;
-      if (still || elapsed >= FRAME_MS - 4) {
+      const interval = 1000 / (veiled() ? 20 : 30);
+      if (still || elapsed >= interval - 4) {
         // Give up detail first, then movement, when the computer is slow.
-        slow = !still && elapsed > 55 && elapsed < 1000 ? slow + 1 : 0;
+        slow =
+          !still && elapsed > interval + 25 && elapsed < 1000 ? slow + 1 : 0;
         if (slow > 8) {
           slow = 0;
           budget *= 0.6;
@@ -93,20 +135,25 @@ export const SkyStage = () => {
           }
         }
         drawnAt = now;
-        draw(now);
+        draw(now, elapsed);
       }
       if (!still) frame = requestAnimationFrame(tick);
     };
 
     const wake = () => {
-      if (!frame && working && !hidden()) frame = requestAnimationFrame(tick);
+      if (!frame && working && !document.hidden) {
+        frame = requestAnimationFrame(tick);
+      }
     };
 
     const onScroll = () => {
-      state = readScroll();
+      state = readScroll(theme);
       root.style.setProperty("--dive", state.dive.toFixed(4));
-      root.dataset.tone = state.dive < 0.55 ? "sky" : "mist";
-      setScene(state.scene);
+      root.style.setProperty("--arrival", state.arrival.toFixed(4));
+      root.style.setProperty("--veil", state.veil.toFixed(4));
+      root.dataset.tone =
+        state.veil > VEIL * 0.55 ? "mist" : state.dive < 1 ? "sky" : "glass";
+      setHour(state.hour);
       wake();
     };
     const onPointer = (event: PointerEvent) => {
@@ -136,11 +183,19 @@ export const SkyStage = () => {
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("webglcontextlost", onLost);
     };
-  }, [still]);
+  }, [still, theme]);
 
   return (
-    <div className="sky" data-scene={scene} aria-hidden="true">
+    <div
+      className="sky"
+      aria-hidden="true"
+      // Shown until the drawing starts, and instead of it when it cannot.
+      style={
+        live ? undefined : { backgroundImage: `url(/images/sky/${hour}.webp)` }
+      }
+    >
       <canvas ref={canvasRef} hidden={!live} />
+      <div className="sky__shade" />
       <div className="sky__mist" />
     </div>
   );

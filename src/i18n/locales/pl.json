@@ -15,7 +15,9 @@
     "orcid": "ORCID",
     "email": "Mail",
     "mobileNavigation": "Nawigacja mobilna",
-    "primaryNavigation": "Nawigacja główna"
+    "primaryNavigation": "Nawigacja główna",
+    "darkTheme": "Włącz ciemny motyw",
+    "lightTheme": "Włącz jasny motyw"
   },
   "navigation": {
     "home": "Start",
@@ -69,7 +71,9 @@
         "title": "Automatyzacja, Bezpieczeństwo & Dane",
         "description": "Skrypty, automatyzacja procesów, kontrola bezpieczeństwa oraz praca z bazami danych."
       }
-    }
+    },
+    "usedIn": "Wykorzystane w projektach",
+    "hint": "Podkreślone technologie prowadzą do projektów, w których ich używam."
   },
   "experience": {
     "title": "Doświadczenie",
@@ -113,8 +117,7 @@
     "subtitle": "Praktyczne projekty z zakresu infrastruktury chmurowej, IaC, CI/CD, automatyzacji i bezpieczeństwa.",
     "actions": {
       "viewRepository": "Zobacz repozytorium",
-      "projectGallery": "Galeria projektu",
-      "hideProjectGallery": "Ukryj galerię"
+      "projectGallery": "Galeria projektu"
     },
     "featured": {
       "title": "Azure Terraform Docker Guestbook (W trakcie rozbudowy)",

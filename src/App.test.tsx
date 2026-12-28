@@ -249,42 +249,19 @@ describe("Portfolio app", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("keeps the project gallery collapsed by default and toggles aria-expanded", () => {
+  it("shows the images of every project that has them", () => {
     render(<App />);
 
-    const galleryButton = screen.getAllByRole("button", {
-      name: "Galeria projektu",
-    })[0];
-
-    expect(galleryButton).toHaveAttribute("aria-expanded", "false");
     expect(
-      screen.queryAllByRole("button", { name: "Powiększ grafikę" }),
-    ).toHaveLength(0);
-
-    fireEvent.click(galleryButton);
-
-    expect(galleryButton).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getAllByRole("button", { name: "Powiększ grafikę" }),
-    ).toHaveLength(4);
-
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Ukryj galerię" })[0],
-    );
-
-    expect(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[0],
-    ).toHaveAttribute("aria-expanded", "false");
+      screen.getAllByRole("button", { name: /^Powiększ grafikę/ }),
+    ).toHaveLength(projects.flatMap(({ images }) => images).length);
   });
 
   it("opens modal through portal and closes on Escape with focus return", async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[0],
-    );
     const imageButtons = screen.getAllByRole("button", {
-      name: "Powiększ grafikę",
+      name: /^Powiększ grafikę/,
     });
 
     fireEvent.click(imageButtons[0]);
@@ -303,11 +280,8 @@ describe("Portfolio app", () => {
   it("closes modal by close button, backdrop, and enlarged image click", async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[0],
-    );
     const imageButtons = screen.getAllByRole("button", {
-      name: "Powiększ grafikę",
+      name: /^Powiększ grafikę/,
     });
 
     fireEvent.click(imageButtons[0]);
@@ -348,12 +322,8 @@ describe("Portfolio app", () => {
     render(<App />);
 
     expect(
-      screen.getAllByRole("button", { name: "Galeria projektu" }),
+      screen.getAllByRole("list", { name: "Galeria projektu" }),
     ).toHaveLength(3);
-
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[1],
-    );
 
     expect(
       screen.getByAltText(
@@ -441,7 +411,9 @@ describe("Portfolio app", () => {
   it("describes the selected part of a project", () => {
     render(<App />);
 
-    const vault = screen.getByRole("button", { name: "Azure Key Vault" });
+    const vault = within(
+      document.getElementById("guestbook") as HTMLElement,
+    ).getByRole("button", { name: "Azure Key Vault" });
     expect(vault).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(vault);
@@ -555,9 +527,34 @@ describe("Portfolio app", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows every project under a different light", () => {
-    const hours = projects.map(({ hour }) => hour);
+  it("shows every project under a different light in both themes", () => {
+    (["light", "dark"] as const).forEach((theme) => {
+      const hours = projects.map((project) => project.hours[theme]);
+      expect(new Set(hours).size).toBe(projects.length);
+    });
+  });
 
-    expect(new Set(hours).size).toBe(projects.length);
+  it("switches the theme and remembers it", () => {
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    fireEvent.click(screen.getByRole("button", { name: "Włącz ciemny motyw" }));
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("portfolio.theme")).toBe("dark");
+    expect(
+      screen.getByRole("button", { name: "Włącz jasny motyw" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leads from a technology to the projects that use it", () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "OpenID Connect" }));
+
+    const links = [...document.querySelectorAll(".skill__used a")].map((link) =>
+      link.getAttribute("href"),
+    );
+    expect(links).toEqual(expect.arrayContaining(["#guestbook", "#aftory"]));
   });
 });

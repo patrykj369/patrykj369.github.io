@@ -5,6 +5,24 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <!-- Theme, set before the first paint -->
+    <script>
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("portfolio.theme");
+        } catch {
+          // Storage can be blocked. The system setting is enough then.
+        }
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+
     <!-- Favicon -->
     <link
       rel="icon"
@@ -26,7 +44,7 @@
 
     <link rel="canonical" href="https://patrykjablonski.cloud/" />
 
-    <meta name="theme-color" content="#050b14" />
+    <meta name="theme-color" content="#071a38" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />

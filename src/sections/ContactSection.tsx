@@ -1,29 +1,24 @@
-import { useTranslation } from "react-i18next";
 import { AtSign } from "lucide-react";
-import { profile } from "../data/profile";
-import { Container } from "../components/common/Container";
+import { useTranslation } from "react-i18next";
 import { InteractiveLink } from "../components/common/InteractiveButton";
-import { SectionReveal } from "../components/common/SectionReveal";
 import { LinkedInIcon } from "../components/icons/BrandIcons";
-import { InfrastructureCanvas } from "../components/scene/InfrastructureCanvas";
+import { DeploymentStatus } from "../components/ui/DeploymentStatus";
+import { profile } from "../data/profile";
+import type { Deployment } from "../hooks/useDeployment";
 
-export const ContactSection = () => {
+interface ContactSectionProps {
+  deployment: Deployment | null;
+}
+
+export const ContactSection = ({ deployment }: ContactSectionProps) => {
   const { t } = useTranslation();
 
   return (
-    <SectionReveal
-      id="contact"
-      className="relative isolate overflow-hidden py-32 md:py-52"
-    >
-      <InfrastructureCanvas active ambient className="contact__field" />
-      <Container className="text-center">
-        <h2 className="display mx-auto max-w-4xl text-[clamp(1.6rem,3.4vw,2.75rem)] leading-[1.12] text-[var(--color-text)]">
-          {t("contact.title")}
-        </h2>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-[#c2d1e4]">
-          {t("contact.description")}
-        </p>
-        <div className="mx-auto mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+    <section id="contact" className="contact on-sky">
+      <div className="contact__view wrap">
+        <h2 className="statement">{t("contact.title")}</h2>
+        <p className="lead">{t("contact.description")}</p>
+        <div className="button-row">
           <InteractiveLink
             href={profile.linkedinUrl}
             target="_blank"
@@ -33,16 +28,18 @@ export const ContactSection = () => {
             {t("contact.button")}
             <LinkedInIcon className="h-4 w-4" />
           </InteractiveLink>
-          <InteractiveLink href={profile.emailUrl} variant="secondary">
+          <InteractiveLink href={profile.emailUrl}>
             {t("contact.emailButton")}
-            <AtSign
-              size={16}
-              className="text-[var(--color-cyan)]"
-              aria-hidden="true"
-            />
+            <AtSign size={16} aria-hidden="true" />
           </InteractiveLink>
         </div>
-      </Container>
-    </SectionReveal>
+        {deployment ? (
+          <div className="this-page">
+            <h3>{t("deployment.title")}</h3>
+            <DeploymentStatus deployment={deployment} detailed />
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 };

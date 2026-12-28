@@ -1,92 +1,88 @@
-import { LazyMotion, domAnimation, m } from "motion/react";
-import { PortfolioPreloader } from "./components/layout/PortfolioPreloader";
-import { Header } from "./components/layout/Header";
-import { Footer } from "./components/layout/Footer";
-import { ScrollProgress } from "./components/layout/ScrollProgress";
+import { useEffect, useState } from "react";
 import { SkipLink } from "./components/common/SkipLink";
-import { useActiveSection } from "./hooks/useActiveSection";
-import { useIntroLoader } from "./hooks/useIntroLoader";
+import { CvSheet } from "./components/layout/CvSheet";
+import { Footer } from "./components/layout/Footer";
+import { Header } from "./components/layout/Header";
+import { SkyStage } from "./components/sky/SkyStage";
 import { navigation } from "./data/navigation";
 import { profile } from "./data/profile";
-import { HeroSection } from "./sections/HeroSection";
+import { useActiveSection } from "./hooks/useActiveSection";
+import { useDeployment } from "./hooks/useDeployment";
+import { useTheme } from "./hooks/useTheme";
 import { AboutSection } from "./sections/AboutSection";
-import { ExpertiseSection } from "./sections/ExpertiseSection";
-import { ExperienceSection } from "./sections/ExperienceSection";
-import { CredentialsSection } from "./sections/CredentialsSection";
-import { ProjectsSection } from "./sections/ProjectsSection";
 import { AcademicSection } from "./sections/AcademicSection";
 import { ContactSection } from "./sections/ContactSection";
-import { useLanguage } from "./hooks/useLanguage";
+import { CredentialsSection } from "./sections/CredentialsSection";
+import { ExperienceSection } from "./sections/ExperienceSection";
+import { ExpertiseSection } from "./sections/ExpertiseSection";
+import { HomeSection } from "./sections/HomeSection";
+import { ProjectsSection } from "./sections/ProjectsSection";
 
 const sectionIds = navigation.map((item) => item.id);
 
+const personSchema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  url: profile.siteUrl,
+  jobTitle: "DevOps, Cloud & Systems Engineer",
+  sameAs: [profile.githubUrl, profile.linkedinUrl, profile.orcidUrl],
+  knowsAbout: [
+    "Microsoft Azure",
+    "DevOps",
+    "Cloud Engineering",
+    "Systems Engineering",
+    "Terraform",
+    "CI/CD",
+    "Docker",
+    "Kubernetes",
+    "PowerShell",
+    "Linux",
+    "Windows Server",
+  ],
+});
+
 function App() {
   const activeSection = useActiveSection(sectionIds);
-  useLanguage();
-  const intro = useIntroLoader();
+  const deployment = useDeployment();
+  const { theme, toggle } = useTheme();
+  const [cvOpen, setCvOpen] = useState(false);
 
-  const personSchema = JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: profile.name,
-    url: profile.siteUrl,
-    jobTitle: "DevOps, Cloud & Systems Engineer",
-    sameAs: [profile.githubUrl, profile.linkedinUrl, profile.orcidUrl],
-    knowsAbout: [
-      "Microsoft Azure",
-      "DevOps",
-      "Cloud Engineering",
-      "Systems Engineering",
-      "Terraform",
-      "CI/CD",
-      "Docker",
-      "Kubernetes",
-      "PowerShell",
-      "Linux",
-      "Windows Server",
-    ],
-  });
+  useEffect(() => {
+    // Sections render after the browser has looked for the anchor.
+    const target = document.getElementById(window.location.hash.slice(1));
+    target?.scrollIntoView();
+  }, []);
 
   return (
-    <LazyMotion features={domAnimation}>
-      {intro.isVisible ? (
-        <PortfolioPreloader
-          progress={intro.progress}
-          stageIndex={intro.stageIndex}
-          onSkip={intro.skip}
-        />
-      ) : null}
-      <m.div
-        initial={false}
-        animate={intro.isReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
-        transition={{ duration: 0.26, ease: "easeOut" }}
-        data-app-shell
-        aria-hidden={intro.isVisible && !intro.isReady ? "true" : undefined}
-        inert={intro.isVisible && !intro.isReady}
-        className={
-          intro.isVisible && !intro.isReady ? "pointer-events-none" : ""
-        }
-      >
+    <>
+      <div className="app">
+        <SkyStage theme={theme} />
         <SkipLink />
-        <ScrollProgress />
-        <Header activeSection={activeSection} />
-        <m.main id="main-content" aria-busy={intro.isVisible}>
-          <HeroSection ready={intro.isReady} />
+        <Header
+          activeSection={activeSection}
+          onOpenCv={() => setCvOpen(true)}
+          theme={theme}
+          onToggleTheme={toggle}
+        />
+        <main id="main-content">
+          <HomeSection />
           <AboutSection />
+          <ProjectsSection />
           <ExpertiseSection />
           <ExperienceSection />
           <CredentialsSection />
-          <ProjectsSection />
           <AcademicSection />
-          <ContactSection />
-        </m.main>
+          <ContactSection deployment={deployment} />
+        </main>
         <Footer />
-      </m.div>
+        <CvSheet open={cvOpen} onClose={() => setCvOpen(false)} />
+      </div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: personSchema }}
       />
-    </LazyMotion>
+    </>
   );
 }
 

@@ -49,5 +49,13 @@ Object.defineProperty(globalThis, "IntersectionObserver", {
   value: MockIntersectionObserver,
 });
 
-// jsdom has no canvas implementation, decorative scenes simply stay idle.
+// jsdom has no canvas implementation, a still picture of the sky stays in place.
 HTMLCanvasElement.prototype.getContext = () => null;
+
+// jsdom does not open modal dialogs.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};

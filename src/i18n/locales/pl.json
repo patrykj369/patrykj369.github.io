@@ -15,7 +15,9 @@
     "orcid": "ORCID",
     "email": "Mail",
     "mobileNavigation": "Nawigacja mobilna",
-    "primaryNavigation": "Nawigacja główna"
+    "primaryNavigation": "Nawigacja główna",
+    "darkTheme": "Włącz ciemny motyw",
+    "lightTheme": "Włącz jasny motyw"
   },
   "navigation": {
     "home": "Start",
@@ -34,26 +36,7 @@
     "description": "Pracuję z infrastrukturą Azure, systemami Windows i Linux oraz automatyzacją wdrożeń. Tworzę rozwiązania w Terraformie, rozwijam potoki CI/CD i wspieram utrzymanie środowisk produkcyjnych.",
     "featuredProject": "Zobacz projekty",
     "contactButton": "Napisz do mnie",
-    "location": "Nowy Sącz, Polska",
-    "pipelineLabel": "Technologie na kolejnych etapach wdrożenia",
-    "stations": {
-      "code": "Kod i skrypty",
-      "build": "Budowanie",
-      "infrastructure": "Infrastruktura",
-      "cloud": "Chmura",
-      "observability": "Obserwowalność"
-    }
-  },
-  "intro": {
-    "title": "Wdrażam portfolio",
-    "subtitle": "Przygotowuję środowisko chmurowe",
-    "progressLabel": "Postęp uruchamiania portfolio",
-    "skip": "Pomiń intro",
-    "stages": {
-      "azure": "Inicjalizacja infrastruktury",
-      "automation": "Uruchamianie potoku CI/CD",
-      "interface": "Wdrażanie interfejsu portfolio"
-    }
+    "location": "Nowy Sącz, Polska"
   },
   "about": {
     "title": "O mnie",
@@ -88,7 +71,9 @@
         "title": "Automatyzacja, Bezpieczeństwo & Dane",
         "description": "Skrypty, automatyzacja procesów, kontrola bezpieczeństwa oraz praca z bazami danych."
       }
-    }
+    },
+    "usedIn": "Wykorzystane w projektach",
+    "hint": "Podkreślone technologie prowadzą do projektów, w których ich używam."
   },
   "experience": {
     "title": "Doświadczenie",
@@ -132,33 +117,46 @@
     "subtitle": "Praktyczne projekty z zakresu infrastruktury chmurowej, IaC, CI/CD, automatyzacji i bezpieczeństwa.",
     "actions": {
       "viewRepository": "Zobacz repozytorium",
-      "projectGallery": "Galeria projektu",
-      "hideProjectGallery": "Ukryj galerię"
+      "projectGallery": "Galeria projektu"
     },
     "featured": {
       "title": "Azure Terraform Docker Guestbook (W trakcie rozbudowy)",
       "tagline": "Kompletny proces CI/CD dla aplikacji kontenerowej .NET wdrażanej w Microsoft Azure.",
-      "description": "Projekt pokazuje pełny proces zaprojektowania, utworzenia, zabezpieczenia i wdrożenia aplikacji chmurowej. Infrastruktura jest tworzona w Terraformie, aplikacja działa w kontenerze Docker, a GitHub Actions realizuje planowanie i wdrożenie infrastruktury, testy, skanowanie bezpieczeństwa, budowę obrazu oraz publikację do Azure Container Apps."
+      "points": {
+        "goal": "Projekt pokazuje pełny proces zaprojektowania, utworzenia, zabezpieczenia i wdrożenia aplikacji chmurowej.",
+        "solution": "Infrastruktura jest tworzona w Terraformie, aplikacja działa w kontenerze Docker, a GitHub Actions realizuje planowanie i wdrożenie infrastruktury, testy, skanowanie bezpieczeństwa, budowę obrazu oraz publikację do Azure Container Apps."
+      }
     },
     "networkLab": {
       "title": "Azure Network Infrastructure Lab (W trakcie rozbudowy)",
       "tagline": "Projekt dydaktyczny przygotowany dla studentów zarządzania infrastrukturą sieciową.",
-      "description": "Laboratorium Infrastructure as Code przygotowane jako przykład dydaktyczny dla studentów zarządzania infrastrukturą sieciową. Projekt wdraża w Microsoft Azure grupę zasobów, sieć wirtualną, trzy segmenty sieci, reguły Network Security Group, maszyny Windows Server oraz maszynę Ubuntu przygotowaną do monitorowania bezpieczeństwa z Wazuh. Pokazuje segmentację sieci, ograniczenie dostępu do warstwy backendowej i powtarzalne tworzenie środowiska przy użyciu Terraform."
+      "points": {
+        "goal": "Laboratorium Infrastructure as Code przygotowane jako przykład dydaktyczny dla studentów zarządzania infrastrukturą sieciową.",
+        "solution": "Projekt wdraża w Microsoft Azure grupę zasobów, sieć wirtualną, trzy segmenty sieci, reguły Network Security Group, maszyny Windows Server oraz maszynę Ubuntu przygotowaną do monitorowania bezpieczeństwa z Wazuh.",
+        "result": "Pokazuje segmentację sieci, ograniczenie dostępu do warstwy backendowej i powtarzalne tworzenie środowiska przy użyciu Terraform."
+      }
     },
     "aftory": {
       "title": "Aftory (W trakcie rozbudowy)",
       "tagline": "Platforma dla producentów oprogramowania, która śledzi, co naprawdę działa u klientów po wydaniu.",
-      "description": "Mój autorski produkt uruchamiany na własnym serwerze. Łączy informacje o wydaniach, podatnościach i instalacjach u klientów, a stan każdej instalacji opiera na dowodach zebranych z działającego środowiska. Samo wdrożenie nie jest traktowane jako potwierdzenie. Backend powstaje w .NET, interfejs w React, a całość działa w kontenerach z bazą PostgreSQL."
+      "points": {
+        "goal": "Mój autorski produkt uruchamiany na własnym serwerze.",
+        "solution": "Łączy informacje o wydaniach, podatnościach i instalacjach u klientów, a stan każdej instalacji opiera na dowodach zebranych z działającego środowiska. Samo wdrożenie nie jest traktowane jako potwierdzenie.",
+        "stack": "Backend powstaje w .NET, interfejs w React, a całość działa w kontenerach z bazą PostgreSQL."
+      },
+      "modules": ["Wydania", "Podatności", "Instalacje", "Ocena dowodów"]
     },
     "homeLab": {
       "title": "HomeLab (W trakcie rozbudowy)",
       "tagline": "Domowa platforma DevOps budowana etapami na dwóch fizycznych hostach.",
-      "description": "Środowisko, w którym ćwiczę pełną drogę od commita do wdrożenia. Działają już dwa hosty: Debian do zarządzania i Proxmox VE do obciążeń, z podstawowym hardeningiem, monitoringiem dysków, alertami i kopiami konfiguracji. Kolejne etapy to Infrastructure as Code, Jenkins, K3s i GitOps z Argo CD. Decyzje architektoniczne i procedury opisuję w repozytorium."
+      "points": {
+        "goal": "Środowisko, w którym ćwiczę pełną drogę od commita do wdrożenia.",
+        "status": "Działają już dwa hosty: Debian do zarządzania i Proxmox VE do obciążeń, z podstawowym hardeningiem, monitoringiem dysków, alertami i kopiami konfiguracji.",
+        "next": "Kolejne etapy to Infrastructure as Code, Jenkins, K3s i GitOps z Argo CD. Decyzje architektoniczne i procedury opisuję w repozytorium."
+      }
     },
     "topology": {
-      "label": "Interaktywna mapa zasobów: {{name}}",
-      "hint": "Wybierz element na mapie, aby zobaczyć jego rolę.",
-      "plannedHint": "Przygaszone elementy są dopiero planowane.",
+      "label": "Elementy schematu: {{name}}",
       "resources": {
         "identity": "Tożsamość zarządzana przez Azure, dzięki której zasoby uwierzytelniają się bez haseł w kodzie.",
         "vault": "Magazyn sekretów aplikacji, trzymanych poza kodem i obrazem kontenera.",
@@ -190,7 +188,9 @@
         "labArgo": "Planowane: wdrożenia GitOps synchronizowane z repozytorium.",
         "labSwitch": "Switch, który łączy przewodowo oba hosty z resztą sieci.",
         "labRouter": "Planowane: nowy router, segmentacja sieci i zdalny dostęp przez VPN."
-      }
+      },
+      "title": "Elementy",
+      "planned": "planowane"
     },
     "gallery": {
       "architecture": "Przegląd architektury Azure i warstw infrastruktury",
@@ -202,7 +202,16 @@
       "homeLabOverview": "Docelowa architektura platformy HomeLab",
       "homeLabRackFront": "Plan szafy RACK HomeLab, widok od przodu",
       "homeLabRackRear": "Plan szafy RACK HomeLab, widok od tyłu"
-    }
+    },
+    "pointLabels": {
+      "goal": "Cel",
+      "solution": "Rozwiązanie",
+      "result": "Efekt",
+      "stack": "Budowa",
+      "status": "Stan",
+      "next": "Dalej"
+    },
+    "technologies": "Technologie"
   },
   "academic": {
     "title": "Nauka i działalność akademicka",
@@ -261,5 +270,24 @@
   "footer": {
     "copyright": "© 2026 Patryk Jabłoński",
     "backToTop": "Wróć na górę"
+  },
+  "deployment": {
+    "title": "Ta strona",
+    "last": "Ostatnie wdrożenie: {{date}}",
+    "duration": "Od wypchnięcia zmian do produkcji: {{duration}}",
+    "run": "Zobacz przebieg w GitHub Actions",
+    "stages": "Zmierzony czas etapów wdrożenia",
+    "minutes": "{{minutes}} min {{seconds}} s",
+    "seconds": "{{seconds}} s",
+    "ci": "Kontrola jakości",
+    "build": "Budowanie",
+    "deploy": "Publikacja"
+  },
+  "cv": {
+    "open": "CV w skrócie",
+    "title": "CV w skrócie",
+    "close": "Zamknij",
+    "print": "Drukuj lub zapisz PDF",
+    "technologies": "Technologie"
   }
 }

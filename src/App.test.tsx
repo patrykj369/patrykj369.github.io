@@ -6,7 +6,6 @@ import {
   within,
 } from "@testing-library/react";
 import App from "./App";
-import { stations, tallLayout, wideLayout } from "./components/hero/pipeline";
 import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
@@ -40,72 +39,16 @@ const collectLeafPaths = (
 
 describe("Portfolio app", () => {
   beforeEach(async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("offline"))),
+    );
     localStorage.clear();
-    sessionStorage.clear();
     window.history.replaceState({}, "", "/?lang=pl");
     await i18n.changeLanguage("pl");
   });
 
-  it("renders the Polish intro, progressbar, and no AWS branding", () => {
-    render(<App />);
-
-    expect(screen.getByText("Wdrażam portfolio")).toBeInTheDocument();
-    expect(
-      screen.getByText("Przygotowuję środowisko chmurowe"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("progressbar", {
-        name: "Postęp uruchamiania portfolio",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/AWS/i)).not.toBeInTheDocument();
-  });
-
-  it("renders the English intro when language comes from the URL", async () => {
-    window.history.replaceState({}, "", "/?lang=en");
-    await i18n.changeLanguage("en");
-
-    render(<App />);
-
-    expect(screen.getByText("Deploying portfolio")).toBeInTheDocument();
-    expect(
-      screen.getByText("Preparing the cloud environment"),
-    ).toBeInTheDocument();
-  });
-
-  it("skips the intro with the button and stores the session flag", async () => {
-    render(<App />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Pomiń intro" }));
-
-    await waitFor(() => {
-      expect(screen.queryByText("Wdrażam portfolio")).not.toBeInTheDocument();
-      expect(sessionStorage.getItem("portfolio.intro.seen")).toBe("true");
-    });
-  });
-
-  it("skips the intro on Escape and stores the session flag", async () => {
-    render(<App />);
-
-    fireEvent.keyDown(window, { key: "Escape" });
-
-    await waitFor(() => {
-      expect(screen.queryByText("Wdrażam portfolio")).not.toBeInTheDocument();
-      expect(sessionStorage.getItem("portfolio.intro.seen")).toBe("true");
-    });
-  });
-
-  it("does not render the intro again when the session flag is already set", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
-
-    render(<App />);
-
-    expect(screen.queryByText("Uruchamiam portfolio")).not.toBeInTheDocument();
-    expect(screen.queryByText("Wdrażam portfolio")).not.toBeInTheDocument();
-  });
-
   it("renders in Polish by default and has required section ids", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     expect(
@@ -125,7 +68,6 @@ describe("Portfolio app", () => {
   });
 
   it("switches language and updates html lang and url param", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     fireEvent.click(screen.getAllByRole("button", { name: "EN" })[0]);
@@ -151,7 +93,6 @@ describe("Portfolio app", () => {
   });
 
   it("renders localized hero contact CTA and points it to #contact", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const plHeroContact = screen.getByRole("link", {
@@ -172,7 +113,6 @@ describe("Portfolio app", () => {
   });
 
   it("stores language selection in localStorage", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
     fireEvent.click(screen.getAllByRole("button", { name: "EN" })[0]);
 
@@ -182,7 +122,6 @@ describe("Portfolio app", () => {
   });
 
   it("has LinkedIn, repository, and email links, and no tel links", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const links = screen.getAllByRole("link");
@@ -200,7 +139,6 @@ describe("Portfolio app", () => {
   });
 
   it("renders contact email button in PL and EN with exact mailto address", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const plEmailButton = screen.getByRole("link", {
@@ -223,7 +161,6 @@ describe("Portfolio app", () => {
   });
 
   it("renders four social icons in home and footer", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     const { container } = render(<App />);
 
     expect(container.querySelectorAll("#home a.social-link")).toHaveLength(4);
@@ -231,7 +168,6 @@ describe("Portfolio app", () => {
   });
 
   it("updates translated email icon labels and titles when switching language", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const plEmailIcons = screen.getAllByRole("link", {
@@ -280,7 +216,6 @@ describe("Portfolio app", () => {
   });
 
   it("toggles mobile menu aria-expanded state", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
     const menuButton = screen.getByRole("button", { name: "Otwórz menu" });
 
@@ -290,7 +225,6 @@ describe("Portfolio app", () => {
   });
 
   it("renders credentials and grouped courses", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     expect(
@@ -315,44 +249,19 @@ describe("Portfolio app", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("keeps the project gallery collapsed by default and toggles aria-expanded", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
+  it("shows the images of every project that has them", () => {
     render(<App />);
 
-    const galleryButton = screen.getAllByRole("button", {
-      name: "Galeria projektu",
-    })[0];
-
-    expect(galleryButton).toHaveAttribute("aria-expanded", "false");
     expect(
-      screen.queryAllByRole("button", { name: "Powiększ grafikę" }),
-    ).toHaveLength(0);
-
-    fireEvent.click(galleryButton);
-
-    expect(galleryButton).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getAllByRole("button", { name: "Powiększ grafikę" }),
-    ).toHaveLength(4);
-
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Ukryj galerię" })[0],
-    );
-
-    expect(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[0],
-    ).toHaveAttribute("aria-expanded", "false");
+      screen.getAllByRole("button", { name: /^Powiększ grafikę/ }),
+    ).toHaveLength(projects.flatMap(({ images }) => images).length);
   });
 
   it("opens modal through portal and closes on Escape with focus return", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[0],
-    );
     const imageButtons = screen.getAllByRole("button", {
-      name: "Powiększ grafikę",
+      name: /^Powiększ grafikę/,
     });
 
     fireEvent.click(imageButtons[0]);
@@ -369,14 +278,10 @@ describe("Portfolio app", () => {
   });
 
   it("closes modal by close button, backdrop, and enlarged image click", async () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[0],
-    );
     const imageButtons = screen.getAllByRole("button", {
-      name: "Powiększ grafikę",
+      name: /^Powiększ grafikę/,
     });
 
     fireEvent.click(imageButtons[0]);
@@ -414,16 +319,11 @@ describe("Portfolio app", () => {
   });
 
   it("renders the second project gallery and removes the old pipeline", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     expect(
-      screen.getAllByRole("button", { name: "Galeria projektu" }),
+      screen.getAllByRole("list", { name: "Galeria projektu" }),
     ).toHaveLength(3);
-
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Galeria projektu" })[1],
-    );
 
     expect(
       screen.getByAltText(
@@ -439,7 +339,6 @@ describe("Portfolio app", () => {
   });
 
   it("renders all experience tag groups and the simplified footer", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     expect(screen.getAllByText("Generative AI").length).toBeGreaterThan(0);
@@ -450,64 +349,7 @@ describe("Portfolio app", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders ten hero technologies", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
-    render(<App />);
-
-    const technologyNames = [
-      "Microsoft Azure",
-      "Docker",
-      "CI/CD",
-      "Terraform",
-      "Ansible",
-      "PowerShell",
-      "Bash",
-      "Grafana",
-      "Prometheus",
-      "Git",
-    ];
-
-    technologyNames.forEach((technology) => {
-      expect(screen.getAllByText(technology).length).toBeGreaterThan(0);
-    });
-  });
-
-  it("lists the delivery stages in the hero in order", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
-    render(<App />);
-
-    const stages = within(
-      screen.getByRole("list", {
-        name: "Technologie na kolejnych etapach wdrożenia",
-      }),
-    );
-    const names = Object.values(plTranslations.hero.stations).map((name) =>
-      stages.getByText(name),
-    );
-
-    names.slice(1).forEach((node, index) => {
-      expect(
-        names[index].compareDocumentPosition(node) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    });
-  });
-
-  it("keeps hero stations on the streets of the block field", () => {
-    [wideLayout, tallLayout].forEach(({ points }) => {
-      expect(points).toHaveLength(stations.length + 1);
-      points.forEach(({ x, y }, index) => {
-        expect(Math.abs(x % 4) + Math.abs(y % 4)).toBe(0);
-        const next = points[index + 1];
-        if (next) {
-          expect(x === next.x || y === next.y).toBe(true);
-        }
-      });
-    });
-  });
-
   it("links the Aftory and HomeLab repositories", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const hrefs = screen
@@ -518,32 +360,7 @@ describe("Portfolio app", () => {
     expect(hrefs).toContain("https://github.com/patrykj369/homelab");
   });
 
-  it("uses equal desktop layout for expertise and single-column layout for experience cards", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
-    const { container } = render(<App />);
-
-    const expertiseGrid = container.querySelector(
-      "#expertise .grid.items-stretch",
-    );
-    const experienceGrid = container.querySelector("#experience .grid.gap-4");
-
-    expect(expertiseGrid?.className).toContain("md:auto-rows-fr");
-    expect(experienceGrid?.className).not.toContain("md:grid-cols-3");
-    expect(experienceGrid?.className).not.toContain("md:auto-rows-fr");
-
-    const expertiseCards = container.querySelectorAll(
-      "#expertise .group\\/card.flex.h-full.flex-col",
-    );
-    const experienceCards = container.querySelectorAll(
-      "#experience .group\\/card.flex.flex-col.h-full",
-    );
-
-    expect(expertiseCards.length).toBeGreaterThan(0);
-    expect(experienceCards.length).toBeGreaterThan(0);
-  });
-
   it("renders certification and course links from data with secure target attributes", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const certLink = screen.getByRole("link", {
@@ -556,7 +373,6 @@ describe("Portfolio app", () => {
     [certLink, courseLink].forEach((link) => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      expect(link.className).toContain("cursor-pointer");
     });
   });
 
@@ -568,47 +384,13 @@ describe("Portfolio app", () => {
   });
 
   it("does not render en dash or em dash characters in visible text", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     const { container } = render(<App />);
     const visibleText = container.textContent ?? "";
 
     expect(visibleText).not.toMatch(/[—–]/);
   });
 
-  it("marks the hero scene as reduced motion and skips the intro when the media query requests it", async () => {
-    const originalMatchMedia = window.matchMedia;
-
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: (query: string) => ({
-        matches: query === "(prefers-reduced-motion: reduce)",
-        media: query,
-        onchange: null,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        dispatchEvent: () => false,
-      }),
-    });
-
-    render(<App />);
-
-    await waitFor(() => {
-      expect(
-        document.querySelector('[data-reduced-motion="true"]'),
-      ).toBeInTheDocument();
-      expect(screen.queryByText("Wdrażam portfolio")).not.toBeInTheDocument();
-    });
-
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: originalMatchMedia,
-    });
-  });
-
   it("applies pointer cursor classes to the language buttons", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const languageButtons = screen.getAllByRole("button", { name: /PL|EN/ });
@@ -618,37 +400,103 @@ describe("Portfolio app", () => {
     });
   });
 
-  it("does not reference the legacy TechnologyOrbit component in the rendered app", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
-    render(<App />);
+  it("starts every parts list with an existing part", () => {
+    projects.forEach(({ topology }) => {
+      const ids = topology.resources.map(({ id }) => id);
 
-    expect(screen.queryByText("TechnologyOrbit")).not.toBeInTheDocument();
+      expect(ids).toContain(topology.initialResource);
+    });
   });
 
-  it("describes the selected resource on the architecture map", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
+  it("describes the selected part of a project", () => {
     render(<App />);
 
-    const vault = screen.getByRole("button", { name: "Azure Key Vault" });
+    const vault = within(
+      document.getElementById("guestbook") as HTMLElement,
+    ).getByRole("button", { name: "Azure Key Vault" });
     expect(vault).toHaveAttribute("aria-pressed", "false");
 
-    fireEvent.keyDown(vault, { key: "Enter" });
+    fireEvent.click(vault);
 
     expect(vault).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/Magazyn sekretów aplikacji/)).toBeInTheDocument();
   });
 
-  it("links only existing resources on the architecture maps", () => {
-    projects.forEach(({ topology }) => {
-      const ids = topology.resources.map(({ id }) => id);
+  it("marks planned parts in words", () => {
+    render(<App />);
 
-      expect(ids).toContain(topology.initialResource);
-      topology.links.flat().forEach((id) => expect(ids).toContain(id));
+    const planned = projects
+      .flatMap(({ topology }) => topology.resources)
+      .filter((resource) => resource.planned);
+
+    planned.forEach(({ name }) => {
+      expect(
+        screen.getByRole("button", { name: `${name} planowane` }),
+      ).toBeInTheDocument();
     });
   });
 
+  it("opens the short CV and closes it", () => {
+    render(<App />);
+    const trigger = screen.getByRole("button", { name: "CV w skrócie" });
+
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "CV w skrócie" });
+    expect(within(dialog).getAllByText(/OPTIDATA/)).toHaveLength(2);
+    expect(
+      within(dialog).getByRole("button", { name: "Drukuj lub zapisz PDF" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zamknij" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows deployment data only when GitHub returns it", async () => {
+    const answers: Record<string, unknown> = {
+      runs: {
+        workflow_runs: [
+          {
+            id: 7,
+            head_sha: "abcdef0123",
+            html_url: "https://github.com/run/7",
+            run_started_at: "2026-01-02T10:00:00Z",
+            updated_at: "2026-01-02T10:02:23Z",
+          },
+        ],
+      },
+      jobs: {
+        jobs: [
+          {
+            name: "Build and deploy to GitHub Pages / Build",
+            started_at: "2026-01-02T10:01:00Z",
+            completed_at: "2026-01-02T10:01:24Z",
+          },
+        ],
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve(
+              url.endsWith("/jobs") ? answers.jobs : answers.runs,
+            ),
+        }),
+      ),
+    );
+    render(<App />);
+
+    expect(screen.queryByText("Ta strona")).not.toBeInTheDocument();
+    expect(await screen.findByText("Ta strona")).toBeInTheDocument();
+    expect(
+      screen.getByText("Od wypchnięcia zmian do produkcji: 2 min 23 s"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/24 s/)).toBeInTheDocument();
+  });
+
   it("closes the mobile menu on Escape and returns focus", () => {
-    sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
     const menuButton = screen.getByRole("button", { name: "Otwórz menu" });
@@ -658,5 +506,55 @@ describe("Portfolio app", () => {
 
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
     expect(menuButton).toHaveFocus();
+  });
+
+  it("descends into the clouds with the scroll", () => {
+    const { container } = render(<App />);
+    const root = document.documentElement;
+    expect(root.dataset.tone).toBe("sky");
+
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(window.innerHeight);
+    vi.spyOn(
+      document.getElementById("contact") as HTMLElement,
+      "getBoundingClientRect",
+    ).mockReturnValue({ top: 9000 } as DOMRect);
+    fireEvent.scroll(window);
+
+    expect(root.dataset.tone).toBe("mist");
+    expect(root.style.getPropertyValue("--dive")).toBe("1.0000");
+    // Without WebGL the picture of the sky stays in place of the drawing.
+    expect(container.querySelector(".sky canvas")).toHaveAttribute("hidden");
+    vi.restoreAllMocks();
+  });
+
+  it("shows every project under a different light in both themes", () => {
+    (["light", "dark"] as const).forEach((theme) => {
+      const hours = projects.map((project) => project.hours[theme]);
+      expect(new Set(hours).size).toBe(projects.length);
+    });
+  });
+
+  it("switches the theme and remembers it", () => {
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    fireEvent.click(screen.getByRole("button", { name: "Włącz ciemny motyw" }));
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("portfolio.theme")).toBe("dark");
+    expect(
+      screen.getByRole("button", { name: "Włącz jasny motyw" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leads from a technology to the projects that use it", () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "OpenID Connect" }));
+
+    const links = [...document.querySelectorAll(".skill__used a")].map((link) =>
+      link.getAttribute("href"),
+    );
+    expect(links).toEqual(expect.arrayContaining(["#guestbook", "#aftory"]));
   });
 });

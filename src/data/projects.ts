@@ -5,10 +5,25 @@ import {
   networkLabTopology,
   type ProjectTopology,
 } from "./topologies";
+import type { Theme } from "../hooks/useTheme";
+import type { Hour } from "../sky/palettes";
+
+export type ProjectSlug = "guestbook" | "network" | "aftory" | "homelab";
+
+export type ProjectPoint =
+  "goal" | "solution" | "result" | "stack" | "status" | "next";
 
 export interface PortfolioProject {
   id: string;
+  /** Anchor of the project. */
+  slug: ProjectSlug;
+  /** Light over the project in the light and in the dark theme. */
+  hours: Record<Theme, Hour>;
+  /** Short name for lists. */
+  shortName: string;
   translationKey: string;
+  /** Which parts of the story the project already has. */
+  points: ProjectPoint[];
   repoUrl: string;
   technologies: string[];
   topology: ProjectTopology;
@@ -23,7 +38,11 @@ export interface PortfolioProject {
 export const projects: PortfolioProject[] = [
   {
     id: "azure-terraform-docker-guestbook",
+    slug: "guestbook",
+    hours: { light: "dawn", dark: "evening" },
+    shortName: "Guestbook",
     translationKey: "projects.featured",
+    points: ["goal", "solution"],
     repoUrl: "https://github.com/patrykj369/azure-terraform-docker-guestbook",
     technologies: [
       ".NET 10 / ASP.NET Core",
@@ -73,7 +92,11 @@ export const projects: PortfolioProject[] = [
   },
   {
     id: "azure-network-infrastructure-lab",
+    slug: "network",
+    hours: { light: "noon", dark: "midnight" },
+    shortName: "Network Lab",
     translationKey: "projects.networkLab",
+    points: ["goal", "solution", "result"],
     repoUrl: "https://github.com/patrykj369/zis-azure-terraform",
     technologies: [
       "Microsoft Azure",
@@ -103,7 +126,11 @@ export const projects: PortfolioProject[] = [
   },
   {
     id: "aftory",
+    slug: "aftory",
+    hours: { light: "golden", dark: "moonlit" },
+    shortName: "Aftory",
     translationKey: "projects.aftory",
+    points: ["goal", "solution", "stack"],
     repoUrl: "https://github.com/patrykj369/aftory",
     technologies: [
       ".NET 10 / ASP.NET Core",
@@ -122,7 +149,11 @@ export const projects: PortfolioProject[] = [
   },
   {
     id: "homelab",
+    slug: "homelab",
+    hours: { light: "dusk", dark: "predawn" },
+    shortName: "HomeLab",
     translationKey: "projects.homeLab",
+    points: ["goal", "status", "next"],
     repoUrl: "https://github.com/patrykj369/homelab",
     technologies: [
       "Proxmox VE",

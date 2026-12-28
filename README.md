@@ -15,10 +15,17 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - Full PL/EN localization with i18next and URL language sharing (`?lang=pl` / `?lang=en`)
 - Language persistence in localStorage (`portfolio.language`)
 - Semantic one-page architecture with accessible section navigation
-- Hero scene with an isometric delivery pipeline that groups technologies by stage
+- One flight above the clouds: a live sky behind the whole page, a descent into the clouds with the scroll, separate light for every project
+- Light theme from morning to night, dark theme from moonrise to sunrise; follows the system until the visitor picks one (`portfolio.theme` in localStorage)
+- Clouds drawn by one small WebGL shader without a 3D library, at up to 30 frames per second, at low resolution behind text, with a still picture when WebGL is missing or slow
+- Interactive list of parts with descriptions for every project
+- Technologies linked to the projects that use them
+- Text that comes out of the mist with CSS scroll-driven animations where the browser supports them
+- Last deployment and its measured stages read from GitHub Actions, hidden when GitHub does not answer
+- Short printable CV
 - Data-driven sections for expertise, experience, project case study, and academic profile
 - Accessible project gallery modal with keyboard support
-- Motion animations with reduced-motion handling
+- Full layout for narrow screens, and a still sky for reduced motion
 - SEO metadata, Open Graph, canonical, JSON-LD, robots.txt, and sitemap.xml
 - CI checks and CD GitHub Pages deployment workflows
 
@@ -26,7 +33,6 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 
 - React + TypeScript + Vite
 - Tailwind CSS (via `@tailwindcss/vite`)
-- Motion for React
 - i18next + react-i18next
 - Lucide React
 - Vitest + React Testing Library
@@ -34,11 +40,12 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 
 ## Project Structure
 
+- `src/sky`: the clouds (shader, light for every hour of the day, WebGL setup)
 - `src/components`: reusable UI and layout components
 - `src/sections`: page sections
 - `src/data`: domain data for profile/experience/projects/academic
 - `src/i18n`: i18next setup and locale files
-- `src/hooks`: reusable hooks (`useLanguage`, `useActiveSection`, `usePrefersReducedMotion`)
+- `src/hooks`: reusable hooks (`useLanguage`, `useActiveSection`, `useMediaQuery`, `useDeployment`, `useTheme`)
 - `public`: static assets, metadata files, and project images
 
 ## Local Development
@@ -120,12 +127,11 @@ Language resolution order:
 ## Adding a New Portfolio Project
 
 1. Add project object in `src/data/projects.ts`.
-2. Add translation keys in `src/i18n/locales/pl.json` and `src/i18n/locales/en.json`.
-3. Add local images in `public/projects/<project-id>/`.
-4. Run `npm run check` and `npm run build`.
+2. Pick its light for both themes with `hours`, and describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
+3. Add translation keys in `src/i18n/locales/pl.json` and `src/i18n/locales/en.json`.
+4. Add local images in `public/projects/<project-id>/`.
+5. Run `npm run check` and `npm run build`.
 
 ## Profile Photo
 
-Expected path for profile photo: `public/images/profile.webp`.
-
-If the profile image cannot be loaded, the app displays the `PJ` initials as a fallback.
+The original profile photo is `public/images/profile.webp`. The page shows its cutout, `public/images/portrait.webp`.

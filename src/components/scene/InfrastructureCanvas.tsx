@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import type { IsoPoint } from "../../lib/iso";
 import { InfrastructureField } from "./infrastructureField";
 
 interface InfrastructureCanvasProps {
@@ -7,7 +8,11 @@ interface InfrastructureCanvasProps {
   anchorRef?: RefObject<HTMLElement | null>;
   /** Starts the build animation. */
   active: boolean;
-  plaza?: number;
+  /**
+   * Tiles kept free of blocks. When given, the width of the anchor sets the
+   * tile size, so the field shares its grid with the scene in front of it.
+   */
+  clearings?: IsoPoint[];
   className?: string;
 }
 
@@ -16,7 +21,7 @@ const MAX_PIXEL_RATIO = 1.75;
 export const InfrastructureCanvas = ({
   anchorRef,
   active,
-  plaza = 0,
+  clearings,
   className,
 }: InfrastructureCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -50,7 +55,8 @@ export const InfrastructureCanvas = ({
         originY: anchor
           ? anchor.top + anchor.height / 2 - bounds.top
           : bounds.height / 2,
-        plaza: bounds.width < 640 ? plaza * 0.85 : plaza,
+        halfTile: clearings && anchor ? anchor.width / 2 : undefined,
+        clearings,
       });
       field.draw(elapsed, 0, reducedMotion);
     };
@@ -110,7 +116,7 @@ export const InfrastructureCanvas = ({
       host.removeEventListener("pointerleave", onPointerLeave);
       host.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [active, anchorRef, plaza, reducedMotion]);
+  }, [active, anchorRef, clearings, reducedMotion]);
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
 };

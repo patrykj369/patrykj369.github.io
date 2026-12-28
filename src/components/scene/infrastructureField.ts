@@ -1,4 +1,9 @@
-import { cellNoise, isoProject, isoUnproject } from "../../lib/iso";
+import {
+  cellNoise,
+  isoProject,
+  isoUnproject,
+  type IsoPoint,
+} from "../../lib/iso";
 
 type Rgb = [number, number, number];
 
@@ -23,11 +28,15 @@ export interface FieldOptions {
   /** Scene origin in canvas pixels. */
   originX: number;
   originY: number;
-  /** Radius (in tiles) of the empty plaza around the origin. */
-  plaza: number;
+  /** Half of a tile width in pixels, chosen from the canvas width by default. */
+  halfTile?: number;
+  /** Tiles whose surroundings stay empty. */
+  clearings?: IsoPoint[];
 }
 
 const SHADES = 24;
+/** Radius of a clearing in tiles. */
+const CLEARING = 3.3;
 const AZURE: Rgb = [47, 140, 255];
 const CYAN: Rgb = [45, 212, 191];
 const PACKET_COLORS = ["#2f8cff", "#2dd4bf", "#a3ff73"];
@@ -64,7 +73,7 @@ export class InfrastructureField {
   private width = 0;
   private height = 0;
   private halfTile = 34;
-  private options: FieldOptions = { originX: 0, originY: 0, plaza: 0 };
+  private options: FieldOptions = { originX: 0, originY: 0 };
   private pointer: { x: number; y: number } | null = null;
   private ripples: { x: number; y: number; startedAt: number }[] = [];
 
@@ -74,7 +83,7 @@ export class InfrastructureField {
     this.width = width;
     this.height = height;
     this.options = options;
-    this.halfTile = width < 640 ? 24 : 34;
+    this.halfTile = options.halfTile ?? (width < 640 ? 24 : 34);
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     const { halfTile } = this;
@@ -104,10 +113,14 @@ export class InfrastructureField {
         if (x % 4 === 0 || y % 4 === 0) {
           continue;
         }
-        const distance = Math.hypot(x, y);
-        if (distance < options.plaza) {
+        if (
+          options.clearings?.some(
+            (point) => Math.hypot(x - point.x, y - point.y) < CLEARING,
+          )
+        ) {
           continue;
         }
+        const distance = Math.hypot(x, y);
         const noise = cellNoise(x, y);
         const district = cellNoise(Math.floor(x / 4), Math.floor(y / 4) + 9);
         this.cells.push({
@@ -240,10 +253,6 @@ export class InfrastructureField {
       axis === "x"
         ? isoProject(tail, lane, 0, halfTile)
         : isoProject(lane, tail, 0, halfTile);
-
-    if (Math.hypot(lane, position) < options.plaza + 1) {
-      return;
-    }
 
     context.strokeStyle = color;
     context.lineCap = "round";

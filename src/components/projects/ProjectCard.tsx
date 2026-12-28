@@ -45,9 +45,11 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
           <ArchitectureMap topology={project.topology} title={title} />
         </div>
       </div>
-      <div className="border-t border-[var(--color-border)] p-6 md:px-8">
-        <ProjectGallery project={project} />
-      </div>
+      {project.images.length > 0 ? (
+        <div className="border-t border-[var(--color-border)] p-6 md:px-8">
+          <ProjectGallery project={project} />
+        </div>
+      ) : null}
     </article>
   );
 };

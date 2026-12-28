@@ -1,5 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import App from "./App";
+import { stations, tallLayout, wideLayout } from "./components/hero/pipeline";
 import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
@@ -102,7 +109,7 @@ describe("Portfolio app", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Patryk Jabłoński" }),
+      screen.getByRole("heading", { level: 1, name: /Patryk Jabłoński/ }),
     ).toBeInTheDocument();
     expect(document.getElementById("home")).toBeInTheDocument();
     expect(document.getElementById("about")).toBeInTheDocument();
@@ -412,7 +419,7 @@ describe("Portfolio app", () => {
 
     expect(
       screen.getAllByRole("button", { name: "Galeria projektu" }),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
 
     fireEvent.click(
       screen.getAllByRole("button", { name: "Galeria projektu" })[1],
@@ -438,7 +445,9 @@ describe("Portfolio app", () => {
     expect(screen.getAllByText("Generative AI").length).toBeGreaterThan(0);
     expect(screen.getAllByText("OWASP testing").length).toBeGreaterThan(0);
     expect(screen.getByText("© 2026 Patryk Jabłoński")).toBeInTheDocument();
-    expect(screen.queryByText(/React/i)).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("contentinfo")).queryByText(/React/i),
+    ).not.toBeInTheDocument();
   });
 
   it("renders ten hero technologies", () => {
@@ -463,11 +472,50 @@ describe("Portfolio app", () => {
     });
   });
 
-  it("renders exactly three hero orbit rings", () => {
+  it("lists the delivery stages in the hero in order", () => {
     sessionStorage.setItem("portfolio.intro.seen", "true");
     render(<App />);
 
-    expect(screen.getAllByTestId("hero-orbit-ring")).toHaveLength(3);
+    const stages = within(
+      screen.getByRole("list", {
+        name: "Technologie na kolejnych etapach wdrożenia",
+      }),
+    );
+    const names = Object.values(plTranslations.hero.stations).map((name) =>
+      stages.getByText(name),
+    );
+
+    names.slice(1).forEach((node, index) => {
+      expect(
+        names[index].compareDocumentPosition(node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it("keeps hero stations on the streets of the block field", () => {
+    [wideLayout, tallLayout].forEach(({ points }) => {
+      expect(points).toHaveLength(stations.length + 1);
+      points.forEach(({ x, y }, index) => {
+        expect(Math.abs(x % 4) + Math.abs(y % 4)).toBe(0);
+        const next = points[index + 1];
+        if (next) {
+          expect(x === next.x || y === next.y).toBe(true);
+        }
+      });
+    });
+  });
+
+  it("links the Aftory and HomeLab repositories", () => {
+    sessionStorage.setItem("portfolio.intro.seen", "true");
+    render(<App />);
+
+    const hrefs = screen
+      .getAllByRole("link", { name: "Zobacz repozytorium" })
+      .map((link) => link.getAttribute("href"));
+
+    expect(hrefs).toContain("https://github.com/patrykj369/aftory");
+    expect(hrefs).toContain("https://github.com/patrykj369/homelab");
   });
 
   it("uses equal desktop layout for expertise and single-column layout for experience cards", () => {
@@ -527,7 +575,7 @@ describe("Portfolio app", () => {
     expect(visibleText).not.toMatch(/[—–]/);
   });
 
-  it("marks the hero orbit as reduced motion and skips the intro when the media query requests it", async () => {
+  it("marks the hero scene as reduced motion and skips the intro when the media query requests it", async () => {
     const originalMatchMedia = window.matchMedia;
 
     Object.defineProperty(window, "matchMedia", {

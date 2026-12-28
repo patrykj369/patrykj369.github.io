@@ -34,7 +34,15 @@
     "description": "Pracuję z infrastrukturą Azure, systemami Windows i Linux oraz automatyzacją wdrożeń. Tworzę rozwiązania w Terraformie, rozwijam potoki CI/CD i wspieram utrzymanie środowisk produkcyjnych.",
     "featuredProject": "Zobacz projekty",
     "contactButton": "Napisz do mnie",
-    "location": "Nowy Sącz, Polska"
+    "location": "Nowy Sącz, Polska",
+    "pipelineLabel": "Technologie na kolejnych etapach wdrożenia",
+    "stations": {
+      "code": "Kod i skrypty",
+      "build": "Budowanie",
+      "infrastructure": "Infrastruktura",
+      "cloud": "Chmura",
+      "observability": "Obserwowalność"
+    }
   },
   "intro": {
     "title": "Wdrażam portfolio",
@@ -137,9 +145,20 @@
       "tagline": "Projekt dydaktyczny przygotowany dla studentów zarządzania infrastrukturą sieciową.",
       "description": "Laboratorium Infrastructure as Code przygotowane jako przykład dydaktyczny dla studentów zarządzania infrastrukturą sieciową. Projekt wdraża w Microsoft Azure grupę zasobów, sieć wirtualną, trzy segmenty sieci, reguły Network Security Group, maszyny Windows Server oraz maszynę Ubuntu przygotowaną do monitorowania bezpieczeństwa z Wazuh. Pokazuje segmentację sieci, ograniczenie dostępu do warstwy backendowej i powtarzalne tworzenie środowiska przy użyciu Terraform."
     },
+    "aftory": {
+      "title": "Aftory (W trakcie rozbudowy)",
+      "tagline": "Platforma dla producentów oprogramowania, która śledzi, co naprawdę działa u klientów po wydaniu.",
+      "description": "Mój autorski produkt uruchamiany na własnym serwerze. Łączy informacje o wydaniach, podatnościach i instalacjach u klientów, a stan każdej instalacji opiera na dowodach zebranych z działającego środowiska. Samo wdrożenie nie jest traktowane jako potwierdzenie. Backend powstaje w .NET, interfejs w React, a całość działa w kontenerach z bazą PostgreSQL."
+    },
+    "homeLab": {
+      "title": "HomeLab (W trakcie rozbudowy)",
+      "tagline": "Domowa platforma DevOps budowana etapami na dwóch fizycznych hostach.",
+      "description": "Środowisko, w którym ćwiczę pełną drogę od commita do wdrożenia. Działają już dwa hosty: Debian do zarządzania i Proxmox VE do obciążeń, z podstawowym hardeningiem, monitoringiem dysków, alertami i kopiami konfiguracji. Kolejne etapy to Infrastructure as Code, Jenkins, K3s i GitOps z Argo CD. Decyzje architektoniczne i procedury opisuję w repozytorium."
+    },
     "topology": {
       "label": "Interaktywna mapa zasobów: {{name}}",
       "hint": "Wybierz element na mapie, aby zobaczyć jego rolę.",
+      "plannedHint": "Przygaszone elementy są dopiero planowane.",
       "resources": {
         "identity": "Tożsamość zarządzana przez Azure, dzięki której zasoby uwierzytelniają się bez haseł w kodzie.",
         "vault": "Magazyn sekretów aplikacji, trzymanych poza kodem i obrazem kontenera.",
@@ -155,7 +174,22 @@
         "vmWazuh": "Maszyna Ubuntu przygotowana do monitorowania bezpieczeństwa z Wazuh.",
         "vmFrontend": "Maszyna Windows Server w segmencie dostępnym z zewnątrz.",
         "vmBackend": "Maszyna Windows Server bez publicznego adresu IP, odizolowana w osobnym segmencie.",
-        "publicIp": "Publiczny adres, przez który można połączyć się z maszyną."
+        "publicIp": "Publiczny adres, przez który można połączyć się z maszyną.",
+        "aftoryPipeline": "Potok po stronie producenta, który rejestruje wydanie, jego SBOM i zdarzenia wdrożeń.",
+        "aftoryWeb": "Jeden punkt wejścia do interfejsu w React i do API.",
+        "aftoryApi": "Rdzeń platformy w ASP.NET Core: wydania, podatności, instalacje i ocena dowodów.",
+        "aftoryWorker": "Proces w tle, który wykonuje zadania z kolejki przechowywanej w bazie.",
+        "aftoryDatabase": "Baza danych z izolacją organizacji na poziomie wierszy.",
+        "aftoryDocuments": "Wolumen na surowe dokumenty, między innymi pliki SBOM.",
+        "aftoryCollector": "Opcjonalna biblioteka .NET w aplikacji klienta. Raportuje, które zestawy są naprawdę załadowane.",
+        "labManagement": "Host zarządzający z Debianem 13: SSH, nftables, aktualizacje bezpieczeństwa i alerty.",
+        "labRestic": "Szyfrowane kopie konfiguracji hosta zarządzającego, z retencją i testem odtworzenia.",
+        "labJenkins": "Planowane: kontroler CI, który zleca budowanie odizolowanym agentom.",
+        "labCompute": "Host obliczeniowy z Proxmox VE, przeznaczony na maszyny wirtualne i środowiska aplikacji.",
+        "labKubernetes": "Planowane: klaster Kubernetes dla środowisk deweloperskich i testowych.",
+        "labArgo": "Planowane: wdrożenia GitOps synchronizowane z repozytorium.",
+        "labSwitch": "Switch, który łączy przewodowo oba hosty z resztą sieci.",
+        "labRouter": "Planowane: nowy router, segmentacja sieci i zdalny dostęp przez VPN."
       }
     },
     "gallery": {
@@ -164,7 +198,10 @@
       "application": "Interfejs aplikacji Guestbook",
       "terraform": "Diagram modułów Terraform",
       "networkLabOverview": "Przegląd architektury projektu Azure Network Infrastructure Lab",
-      "networkLabApplyInfra": "Widok wdrożenia infrastruktury w projekcie Azure Network Infrastructure Lab"
+      "networkLabApplyInfra": "Widok wdrożenia infrastruktury w projekcie Azure Network Infrastructure Lab",
+      "homeLabOverview": "Docelowa architektura platformy HomeLab",
+      "homeLabRackFront": "Plan szafy RACK HomeLab, widok od przodu",
+      "homeLabRackRear": "Plan szafy RACK HomeLab, widok od tyłu"
     }
   },
   "academic": {

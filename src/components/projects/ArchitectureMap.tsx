@@ -163,6 +163,7 @@ export const ArchitectureMap = ({ topology, title }: ArchitectureMapProps) => {
               tabIndex={0}
               aria-label={name}
               aria-pressed={isSelected}
+              data-planned={resource.planned}
               className="architecture__resource"
               onClick={() => setSelectedId(id)}
               onPointerEnter={(event) => {
@@ -178,7 +179,9 @@ export const ArchitectureMap = ({ topology, title }: ArchitectureMapProps) => {
                 style={{ animationDelay: `${0.15 + order * 0.09}s` }}
               >
                 <g className="architecture__body">
-                  <Shape resource={resource} />
+                  <g className="architecture__shape">
+                    <Shape resource={resource} />
+                  </g>
                   <text
                     x={top.x}
                     y={top.y}
@@ -195,6 +198,9 @@ export const ArchitectureMap = ({ topology, title }: ArchitectureMapProps) => {
       </svg>
       <p className="px-5 pb-3 text-sm text-[var(--color-text-subtle)]">
         {t("projects.topology.hint")}
+        {resources.some(({ planned }) => planned)
+          ? ` ${t("projects.topology.plannedHint")}`
+          : null}
       </p>
       <div className="architecture__detail" aria-live="polite">
         <p className="font-semibold text-[var(--color-text)]">

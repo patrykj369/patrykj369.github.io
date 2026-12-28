@@ -1,26 +1,32 @@
 import { useTranslation } from "react-i18next";
-import { Container } from "../components/common/Container";
-import { SectionReveal } from "../components/common/SectionReveal";
-import { SectionHeading } from "../components/common/SectionHeading";
-import { ProjectCard } from "../components/projects/ProjectCard";
+import { ProjectSteps } from "../components/projects/ProjectSteps";
+import { Step } from "../components/schematic/Step";
 import { projects } from "../data/projects";
 
 export const ProjectsSection = () => {
   const { t } = useTranslation();
 
   return (
-    <SectionReveal id="projects">
-      <Container>
-        <SectionHeading
-          title={t("projects.title")}
-          subtitle={t("projects.subtitle")}
-        />
-        <div className="grid gap-6 md:gap-8">
-          {projects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+    <section id="projects">
+      <Step step="projects" layout="band">
+        <div className="split">
+          <h2 className="title">{t("projects.title")}</h2>
+          <p className="lead">{t("projects.subtitle")}</p>
         </div>
-      </Container>
-    </SectionReveal>
+        <ul className="project-index">
+          {projects.map((project) => (
+            <li key={project.id}>
+              <a href={`#${project.slug}`}>
+                <strong>{project.shortName}</strong>
+                <span>{t(`${project.translationKey}.tagline`)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Step>
+      {projects.map((project) => (
+        <ProjectSteps key={project.id} project={project} />
+      ))}
+    </section>
   );
 };

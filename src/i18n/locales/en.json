@@ -34,26 +34,7 @@
     "description": "I work with Azure infrastructure, Windows and Linux systems, and deployment automation. I build solutions using Terraform, develop CI/CD pipelines, and help maintain production environments.",
     "featuredProject": "View projects",
     "contactButton": "Contact me",
-    "location": "Nowy Sącz, Poland",
-    "pipelineLabel": "Technologies at each stage of delivery",
-    "stations": {
-      "code": "Code and scripts",
-      "build": "Build",
-      "infrastructure": "Infrastructure",
-      "cloud": "Cloud",
-      "observability": "Observability"
-    }
-  },
-  "intro": {
-    "title": "Deploying portfolio",
-    "subtitle": "Preparing the cloud environment",
-    "progressLabel": "Portfolio launch progress",
-    "skip": "Skip intro",
-    "stages": {
-      "azure": "Initializing infrastructure",
-      "automation": "Loading CI/CD pipeline",
-      "interface": "Deploying the portfolio interface"
-    }
+    "location": "Nowy Sącz, Poland"
   },
   "about": {
     "title": "About me",
@@ -138,26 +119,41 @@
     "featured": {
       "title": "Azure Terraform Docker Guestbook (Under development)",
       "tagline": "A complete CI/CD process for a containerized .NET application deployed to Microsoft Azure.",
-      "description": "This project demonstrates the complete process of designing, provisioning, securing, and deploying a cloud application. Infrastructure is created with Terraform, the application runs in Docker, and GitHub Actions handles infrastructure planning and deployment, testing, security scanning, image build, and release to Azure Container Apps."
+      "points": {
+        "goal": "This project demonstrates the complete process of designing, provisioning, securing, and deploying a cloud application.",
+        "solution": "Infrastructure is created with Terraform, the application runs in Docker, and GitHub Actions handles infrastructure planning and deployment, testing, security scanning, image build, and release to Azure Container Apps."
+      }
     },
     "networkLab": {
       "title": "Azure Network Infrastructure Lab (Under development)",
       "tagline": "A teaching project prepared for Network Infrastructure Management students.",
-      "description": "An Infrastructure as Code lab created as a teaching example for Network Infrastructure Management students. The project deploys an Azure Resource Group, a Virtual Network, three network segments, Network Security Groups, Windows Server virtual machines, and an Ubuntu virtual machine prepared for security monitoring with Wazuh. It demonstrates network segmentation, restricted backend access, and repeatable environment provisioning with Terraform."
+      "points": {
+        "goal": "An Infrastructure as Code lab created as a teaching example for Network Infrastructure Management students.",
+        "solution": "The project deploys an Azure Resource Group, a Virtual Network, three network segments, Network Security Groups, Windows Server virtual machines, and an Ubuntu virtual machine prepared for security monitoring with Wazuh.",
+        "result": "It demonstrates network segmentation, restricted backend access, and repeatable environment provisioning with Terraform."
+      }
     },
     "aftory": {
       "title": "Aftory (Under development)",
       "tagline": "A platform for software vendors that tracks what is really running at their customers after a release.",
-      "description": "My own self-hosted product. It connects information about releases, vulnerabilities and customer installations, and bases the state of each installation on evidence collected from the running environment. A deployment alone is not treated as proof. The backend is built with .NET, the interface with React, and everything runs in containers with a PostgreSQL database."
+      "points": {
+        "goal": "My own self-hosted product.",
+        "solution": "It connects information about releases, vulnerabilities and customer installations, and bases the state of each installation on evidence collected from the running environment. A deployment alone is not treated as proof.",
+        "stack": "The backend is built with .NET, the interface with React, and everything runs in containers with a PostgreSQL database."
+      },
+      "modules": ["Releases", "Vulnerabilities", "Installations", "Evidence"]
     },
     "homeLab": {
       "title": "HomeLab (Under development)",
       "tagline": "A home DevOps platform built in stages on two physical hosts.",
-      "description": "An environment where I practise the full path from commit to deployment. Two hosts are already running: Debian for management and Proxmox VE for workloads, with basic hardening, disk monitoring, alerts and configuration backups. The next stages are Infrastructure as Code, Jenkins, K3s and GitOps with Argo CD. Architecture decisions and procedures are documented in the repository."
+      "points": {
+        "goal": "An environment where I practise the full path from commit to deployment.",
+        "status": "Two hosts are already running: Debian for management and Proxmox VE for workloads, with basic hardening, disk monitoring, alerts and configuration backups.",
+        "next": "The next stages are Infrastructure as Code, Jenkins, K3s and GitOps with Argo CD. Architecture decisions and procedures are documented in the repository."
+      }
     },
     "topology": {
-      "label": "Interactive resource map: {{name}}",
-      "hint": "Select an element on the map to see its role.",
+      "label": "Parts of the drawing: {{name}}",
       "plannedHint": "Dimmed elements are only planned.",
       "resources": {
         "identity": "An identity managed by Azure that lets resources authenticate without passwords in code.",
@@ -190,7 +186,9 @@
         "labArgo": "Planned: GitOps deployments synchronized with the repository.",
         "labSwitch": "The switch that connects both hosts to the rest of the wired network.",
         "labRouter": "Planned: a new router, network segmentation and remote access through a VPN."
-      }
+      },
+      "title": "Parts",
+      "planned": "planned"
     },
     "gallery": {
       "architecture": "Azure architecture overview and infrastructure layers",
@@ -202,7 +200,16 @@
       "homeLabOverview": "Target architecture of the HomeLab platform",
       "homeLabRackFront": "HomeLab rack plan, front view",
       "homeLabRackRear": "HomeLab rack plan, rear view"
-    }
+    },
+    "pointLabels": {
+      "goal": "Goal",
+      "solution": "Solution",
+      "result": "Result",
+      "stack": "Stack",
+      "status": "Status",
+      "next": "Next"
+    },
+    "technologies": "Technologies"
   },
   "academic": {
     "title": "Academic and research",
@@ -261,5 +268,30 @@
   "footer": {
     "copyright": "© 2026 Patryk Jabłoński",
     "backToTop": "Back to top"
+  },
+  "schematic": {
+    "label": "Technical drawing of projects, experience and courses",
+    "hint": "Scroll to enter the drawing",
+    "evidence": "The drawing marks the parts of my projects related to these technologies.",
+    "today": "today"
+  },
+  "deployment": {
+    "title": "This page",
+    "last": "Last deployment: {{date}}",
+    "duration": "From push to production: {{duration}}",
+    "run": "View the run in GitHub Actions",
+    "stages": "Measured duration of deployment stages",
+    "minutes": "{{minutes}} min {{seconds}} s",
+    "seconds": "{{seconds}} s",
+    "ci": "Quality checks",
+    "build": "Build",
+    "deploy": "Publish"
+  },
+  "cv": {
+    "open": "CV at a glance",
+    "title": "CV at a glance",
+    "close": "Close",
+    "print": "Print or save as PDF",
+    "technologies": "Technologies"
   }
 }

@@ -1,84 +1,68 @@
-import { Menu } from "lucide-react";
-import { useState } from "react";
+import { FileText, Menu } from "lucide-react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { navigation, type SectionId } from "../../data/navigation";
-import { GitHubIcon } from "../icons/BrandIcons";
 import { IconButton } from "../common/IconButton";
-import { Container } from "../common/Container";
+import { InteractiveButton } from "../common/InteractiveButton";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
-import { profile } from "../../data/profile";
 import { MobileMenu } from "./MobileMenu";
 
 interface HeaderProps {
   activeSection: SectionId;
+  onOpenCv: () => void;
 }
 
-export const Header = ({ activeSection }: HeaderProps) => {
+export const Header = ({ activeSection, onOpenCv }: HeaderProps) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
 
   return (
     <>
-      <header className="sticky top-0 z-[80] border-b border-[var(--color-border)] bg-[rgba(5,11,20,0.78)] backdrop-blur-md">
-        <Container className="flex h-18 items-center justify-between gap-4">
-          <a
-            href="#home"
-            className="font-mono text-sm tracking-[0.2em] text-[var(--color-text)]"
-          >
-            <img
-              src="/images/cloud-home.svg"
-              alt={t("navigation.home")}
-              className="h-8 w-8 object-contain sm:h-9 sm:w-9 lg:h-10 lg:w-10"
-              loading="eager"
-              decoding="async"
-            />
-          </a>
-          <div className="hidden items-center gap-6 xl:flex">
-            <nav
-              className="flex items-center gap-2"
-              aria-label={t("accessibility.primaryNavigation")}
-            >
-              {navigation.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  aria-current={
-                    activeSection === item.id ? "location" : undefined
-                  }
-                  className="rounded-lg px-3 py-2 text-sm text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] aria-[current=location]:bg-[var(--color-surface-strong)] aria-[current=location]:text-[var(--color-text)]"
-                >
-                  {t(item.labelKey)}
-                </a>
-              ))}
-            </nav>
-            <LanguageSwitcher />
+      <header className="site-header">
+        <a href="#home" className="site-header__home">
+          <img
+            src="/images/cloud-home.svg"
+            alt={t("navigation.home")}
+            width={36}
+            height={36}
+          />
+        </a>
+        <nav
+          className="site-header__nav"
+          aria-label={t("accessibility.primaryNavigation")}
+        >
+          {navigation.slice(1).map((item) => (
             <a
-              href={profile.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="social-link"
-              aria-label={t("accessibility.github")}
+              key={item.id}
+              href={`#${item.id}`}
+              aria-current={activeSection === item.id ? "location" : undefined}
             >
-              <GitHubIcon className="h-[18px] w-[18px]" />
+              {t(item.labelKey)}
             </a>
-          </div>
-          <div className="flex items-center gap-2 xl:hidden">
-            <LanguageSwitcher />
-            <IconButton
-              aria-expanded={open}
-              aria-label={t("accessibility.openMenu")}
-              onClick={() => setOpen(true)}
-            >
-              <Menu size={18} />
-            </IconButton>
-          </div>
-        </Container>
+          ))}
+        </nav>
+        <div className="site-header__tools">
+          <InteractiveButton
+            onClick={onOpenCv}
+            aria-haspopup="dialog"
+            className="px-4"
+          >
+            <FileText size={16} aria-hidden="true" />
+            {t("cv.open")}
+          </InteractiveButton>
+          <LanguageSwitcher />
+          <IconButton
+            className="site-header__menu"
+            aria-expanded={open}
+            aria-label={t("accessibility.openMenu")}
+            onClick={() => setOpen(true)}
+          >
+            <Menu size={18} />
+          </IconButton>
+        </div>
       </header>
-      <MobileMenu
-        activeSection={activeSection}
-        open={open}
-        onClose={() => setOpen(false)}
-      />
+      <MobileMenu activeSection={activeSection} open={open} onClose={close} />
     </>
   );
 };

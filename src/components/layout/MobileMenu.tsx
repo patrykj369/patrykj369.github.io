@@ -59,7 +59,7 @@ export const MobileMenu = ({
     <div className="fixed inset-0 z-[85] bg-[rgba(5,11,20,0.86)] backdrop-blur-sm">
       <div
         ref={panelRef}
-        className="absolute right-4 top-4 w-[min(90vw,380px)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-xl"
+        className="absolute right-4 top-4 w-[min(90vw,380px)] rounded-[3px] border border-[var(--line)] bg-[var(--sheet)] p-5 shadow-xl"
       >
         <div className="mb-5 flex justify-end">
           <IconButton
@@ -77,7 +77,7 @@ export const MobileMenu = ({
             <a
               key={item.id}
               href={`#${item.id}`}
-              className="rounded-xl px-3 py-3 text-base text-[var(--color-text)] hover:bg-[var(--color-surface)]"
+              className="rounded-[3px] px-3 py-3 text-base text-[var(--text)] hover:bg-[var(--sheet)]"
               onClick={onClose}
               aria-current={activeSection === item.id ? "location" : undefined}
             >

@@ -1,6 +1,21 @@
-import type { IsoTone } from "../components/scene/IsoShapes";
+/** How a resource is drawn. */
+export type ResourceModel =
+  | "box"
+  | "rack"
+  | "cylinder"
+  | "container"
+  | "vault"
+  | "badge"
+  | "globe"
+  | "rows"
+  | "gate"
+  | "window"
+  | "flow"
+  | "switch"
+  | "router";
 
-export type ResourceShape = "box" | "rack" | "cylinder";
+/** Product names, or a translation key that holds a list of names. */
+export type LayerSource = string[] | { key: string };
 
 export interface TopologyResource {
   id: string;
@@ -10,12 +25,13 @@ export interface TopologyResource {
   label: string;
   /** Key under projects.topology.resources with a one sentence description. */
   descriptionKey: string;
-  shape: ResourceShape;
-  tone: IsoTone;
+  model: ResourceModel;
   x: number;
   y: number;
   height: number;
   size?: number;
+  /** What the resource is made of, bottom to top. Shown as an exploded view. */
+  layers?: LayerSource;
   /** Part of the target architecture that is not deployed yet. */
   planned?: boolean;
 }
@@ -75,8 +91,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Managed Identity",
       label: "Managed Identity",
       descriptionKey: "identity",
-      shape: "box",
-      tone: "violet",
+      model: "badge",
       x: 4.5,
       y: -1,
       height: 20,
@@ -86,8 +101,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Azure Key Vault",
       label: "Key Vault",
       descriptionKey: "vault",
-      shape: "box",
-      tone: "violet",
+      model: "vault",
       x: 1,
       y: -1,
       height: 38,
@@ -97,8 +111,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Azure Container Registry",
       label: "Container Registry",
       descriptionKey: "registry",
-      shape: "rack",
-      tone: "azure",
+      model: "container",
       x: 0,
       y: 3.3,
       height: 42,
@@ -108,8 +121,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Private DNS",
       label: "Private DNS",
       descriptionKey: "dns",
-      shape: "box",
-      tone: "slate",
+      model: "globe",
       x: 7.9,
       y: -1,
       height: 26,
@@ -119,8 +131,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Azure SQL Server",
       label: "SQL Server",
       descriptionKey: "sqlServer",
-      shape: "rack",
-      tone: "cyan",
+      model: "rack",
       x: 11.4,
       y: 3.3,
       height: 54,
@@ -130,8 +141,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Azure SQL Database",
       label: "SQL Database",
       descriptionKey: "database",
-      shape: "cylinder",
-      tone: "cyan",
+      model: "cylinder",
       x: 11.4,
       y: 6.6,
       height: 36,
@@ -141,8 +151,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Private Endpoint",
       label: "Private Endpoint",
       descriptionKey: "endpoint",
-      shape: "box",
-      tone: "cyan",
+      model: "gate",
       x: 7.9,
       y: 3.3,
       height: 18,
@@ -153,8 +162,7 @@ export const guestbookTopology: ProjectTopology = {
       name: "Log Analytics",
       label: "Log Analytics",
       descriptionKey: "logs",
-      shape: "box",
-      tone: "slate",
+      model: "rows",
       x: 4.5,
       y: 8.4,
       height: 30,
@@ -164,12 +172,12 @@ export const guestbookTopology: ProjectTopology = {
       name: "Azure Container Apps",
       label: "Container App",
       descriptionKey: "app",
-      shape: "box",
-      tone: "azure",
+      model: "container",
       x: 4.5,
       y: 3.3,
       height: 62,
       size: 1.3,
+      layers: ["Azure Container Apps", "Docker", ".NET 10 / ASP.NET Core"],
     },
   ],
   links: [
@@ -230,8 +238,7 @@ export const networkLabTopology: ProjectTopology = {
       name: "Network Security Group: Wazuh",
       label: "NSG",
       descriptionKey: "nsg",
-      shape: "box",
-      tone: "violet",
+      model: "gate",
       x: 3.35,
       y: 4.6,
       height: 14,
@@ -242,8 +249,7 @@ export const networkLabTopology: ProjectTopology = {
       name: "Network Security Group: Frontend",
       label: "NSG",
       descriptionKey: "nsg",
-      shape: "box",
-      tone: "violet",
+      model: "gate",
       x: 6.5,
       y: 4.6,
       height: 14,
@@ -254,8 +260,7 @@ export const networkLabTopology: ProjectTopology = {
       name: "Network Security Group: Backend",
       label: "NSG",
       descriptionKey: "nsgBackend",
-      shape: "box",
-      tone: "violet",
+      model: "gate",
       x: 9.65,
       y: 4.6,
       height: 14,
@@ -266,8 +271,7 @@ export const networkLabTopology: ProjectTopology = {
       name: "Ubuntu Server: Wazuh",
       label: "VM Wazuh",
       descriptionKey: "vmWazuh",
-      shape: "rack",
-      tone: "cyan",
+      model: "rack",
       x: 3.35,
       y: 2.2,
       height: 58,
@@ -278,20 +282,23 @@ export const networkLabTopology: ProjectTopology = {
       name: "Windows Server: Frontend",
       label: "VM Frontend",
       descriptionKey: "vmFrontend",
-      shape: "rack",
-      tone: "azure",
+      model: "rack",
       x: 6.5,
       y: 2.2,
       height: 58,
       size: 1.15,
+      layers: [
+        "Azure Virtual Network",
+        "Network Security Group",
+        "Windows Server",
+      ],
     },
     {
       id: "vm-backend",
       name: "Windows Server: Backend",
       label: "VM Backend",
       descriptionKey: "vmBackend",
-      shape: "rack",
-      tone: "azure",
+      model: "rack",
       x: 9.65,
       y: 2.2,
       height: 58,
@@ -302,8 +309,7 @@ export const networkLabTopology: ProjectTopology = {
       name: "Public IP: Wazuh",
       label: "Public IP",
       descriptionKey: "publicIp",
-      shape: "box",
-      tone: "slate",
+      model: "globe",
       x: 3.35,
       y: 8.3,
       height: 20,
@@ -314,8 +320,7 @@ export const networkLabTopology: ProjectTopology = {
       name: "Public IP: Frontend",
       label: "Public IP",
       descriptionKey: "publicIp",
-      shape: "box",
-      tone: "slate",
+      model: "globe",
       x: 6.5,
       y: 8.3,
       height: 20,
@@ -360,8 +365,7 @@ export const aftoryTopology: ProjectTopology = {
       name: "Azure DevOps",
       label: "CI/CD",
       descriptionKey: "aftoryPipeline",
-      shape: "box",
-      tone: "slate",
+      model: "flow",
       x: -1,
       y: 2.2,
       height: 28,
@@ -371,8 +375,7 @@ export const aftoryTopology: ProjectTopology = {
       name: "Aftory Worker",
       label: "Worker",
       descriptionKey: "aftoryWorker",
-      shape: "rack",
-      tone: "violet",
+      model: "rack",
       x: 10.4,
       y: 2.2,
       height: 44,
@@ -382,20 +385,19 @@ export const aftoryTopology: ProjectTopology = {
       name: "Aftory API",
       label: "Aftory API",
       descriptionKey: "aftoryApi",
-      shape: "rack",
-      tone: "azure",
+      model: "rack",
       x: 7.4,
       y: 2.2,
       height: 66,
       size: 1.3,
+      layers: { key: "projects.aftory.modules" },
     },
     {
       id: "web",
       name: "nginx + React",
       label: "nginx + React",
       descriptionKey: "aftoryWeb",
-      shape: "box",
-      tone: "azure",
+      model: "window",
       x: 3.6,
       y: 2.2,
       height: 30,
@@ -405,8 +407,7 @@ export const aftoryTopology: ProjectTopology = {
       name: "PostgreSQL 17",
       label: "PostgreSQL",
       descriptionKey: "aftoryDatabase",
-      shape: "cylinder",
-      tone: "cyan",
+      model: "cylinder",
       x: 10.4,
       y: 5.4,
       height: 38,
@@ -416,8 +417,7 @@ export const aftoryTopology: ProjectTopology = {
       name: "Docker volume",
       label: "Docker volume",
       descriptionKey: "aftoryDocuments",
-      shape: "cylinder",
-      tone: "slate",
+      model: "cylinder",
       x: 7.4,
       y: 5.4,
       height: 22,
@@ -427,8 +427,7 @@ export const aftoryTopology: ProjectTopology = {
       name: "Aftory Collector SDK",
       label: "Collector SDK",
       descriptionKey: "aftoryCollector",
-      shape: "box",
-      tone: "cyan",
+      model: "box",
       x: -0.4,
       y: 10,
       height: 34,
@@ -445,7 +444,7 @@ export const aftoryTopology: ProjectTopology = {
 };
 
 export const homeLabTopology: ProjectTopology = {
-  initialResource: "compute",
+  initialResource: "management",
   zones: [
     {
       id: "lan",
@@ -481,20 +480,19 @@ export const homeLabTopology: ProjectTopology = {
       name: "Dell OptiPlex 3040 Micro",
       label: "Management",
       descriptionKey: "labManagement",
-      shape: "rack",
-      tone: "cyan",
+      model: "rack",
       x: 1.6,
       y: 1.5,
       height: 44,
       size: 1.2,
+      layers: ["Dell OptiPlex 3040 Micro", "Debian 13", "nftables", "SSH"],
     },
     {
       id: "restic",
       name: "Restic",
       label: "Restic",
       descriptionKey: "labRestic",
-      shape: "cylinder",
-      tone: "cyan",
+      model: "cylinder",
       x: 3.9,
       y: 1.5,
       height: 26,
@@ -504,8 +502,7 @@ export const homeLabTopology: ProjectTopology = {
       name: "Jenkins",
       label: "Jenkins",
       descriptionKey: "labJenkins",
-      shape: "box",
-      tone: "slate",
+      model: "flow",
       x: 1.6,
       y: 4.3,
       height: 30,
@@ -516,8 +513,7 @@ export const homeLabTopology: ProjectTopology = {
       name: "Dell OptiPlex 5080 Micro",
       label: "Compute",
       descriptionKey: "labCompute",
-      shape: "rack",
-      tone: "azure",
+      model: "rack",
       x: 7.6,
       y: 1.5,
       height: 64,
@@ -528,8 +524,7 @@ export const homeLabTopology: ProjectTopology = {
       name: "K3s",
       label: "K3s",
       descriptionKey: "labKubernetes",
-      shape: "rack",
-      tone: "azure",
+      model: "rack",
       x: 10,
       y: 1.5,
       height: 40,
@@ -540,8 +535,7 @@ export const homeLabTopology: ProjectTopology = {
       name: "Argo CD",
       label: "Argo CD",
       descriptionKey: "labArgo",
-      shape: "box",
-      tone: "violet",
+      model: "flow",
       x: 10,
       y: 4.3,
       height: 24,
@@ -552,8 +546,7 @@ export const homeLabTopology: ProjectTopology = {
       name: "D-Link DGS-1100-08V2",
       label: "Switch",
       descriptionKey: "labSwitch",
-      shape: "box",
-      tone: "slate",
+      model: "switch",
       x: 5.6,
       y: 8.6,
       height: 14,
@@ -564,8 +557,7 @@ export const homeLabTopology: ProjectTopology = {
       name: "MikroTik hAP ax²",
       label: "Router",
       descriptionKey: "labRouter",
-      shape: "box",
-      tone: "violet",
+      model: "router",
       x: 1.6,
       y: 8.6,
       height: 18,

@@ -3,6 +3,8 @@ export interface ExpertiseCategory {
   titleKey: string;
   descriptionKey: string;
   technologies: string[];
+  /** Deployed project resources that use these technologies, project:resource. */
+  evidence: string[];
 }
 
 export const expertiseCategories: ExpertiseCategory[] = [
@@ -22,6 +24,17 @@ export const expertiseCategories: ExpertiseCategory[] = [
       "Azure Container Apps",
       "Azure App Service",
     ],
+    evidence: [
+      "guestbook:vault",
+      "guestbook:dns",
+      "guestbook:endpoint",
+      "guestbook:sql-server",
+      "guestbook:database",
+      "guestbook:app",
+      "network:nsg-wazuh",
+      "network:nsg-frontend",
+      "network:nsg-backend",
+    ],
   },
   {
     id: "cicd",
@@ -37,6 +50,14 @@ export const expertiseCategories: ExpertiseCategory[] = [
       "AKS",
       "OpenID Connect",
       "GitOps principles",
+    ],
+    evidence: [
+      "guestbook:registry",
+      "guestbook:app",
+      "aftory:pipeline",
+      "aftory:web",
+      "aftory:api",
+      "aftory:worker",
     ],
   },
   {
@@ -56,6 +77,15 @@ export const expertiseCategories: ExpertiseCategory[] = [
       "Prometheus",
       "Backup",
       "Patching",
+    ],
+    evidence: [
+      "guestbook:logs",
+      "network:vm-wazuh",
+      "network:vm-frontend",
+      "network:vm-backend",
+      "aftory:web",
+      "homelab:management",
+      "homelab:restic",
     ],
   },
   {
@@ -77,6 +107,13 @@ export const expertiseCategories: ExpertiseCategory[] = [
       "Checkov",
       "OWASP ZAP",
       "Wazuh",
+    ],
+    evidence: [
+      "guestbook:sql-server",
+      "guestbook:database",
+      "network:vm-wazuh",
+      "aftory:database",
+      "homelab:management",
     ],
   },
 ];

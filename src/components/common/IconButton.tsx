@@ -20,8 +20,8 @@ export const IconButton = ({
         className: [
           "h-11 min-w-11 px-3 text-sm font-medium",
           active
-            ? "border-[var(--color-border-active)] bg-[var(--color-surface-strong)] text-[var(--color-text)]"
-            : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-text)]",
+            ? "text-[var(--text)] underline decoration-2 underline-offset-8 decoration-[var(--accent)]"
+            : "",
           className,
         ].join(" "),
       })}

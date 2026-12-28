@@ -500,17 +500,20 @@ Wymagania obowiązujące przy kolejnych zmianach:
 40. Przyciski `PL` i `EN` używają standardowego kursora pointer.
 41. Nie inicjalizuj projektu od początku.
 
-### Kierunek wizualny: izometryczna infrastruktura
+### Kierunek wizualny: żywy schemat techniczny
 
-Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią.
+Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią, w tym reguły hero, `PortfolioPreloader`, `SectionReveal`, kart oraz wymaganie Motion for React.
 
-1. Wspólnym językiem strony jest rzut izometryczny 2:1. Projekcja i trasy znajdują się w `src/lib/iso.ts`, a bryły SVG w `src/components/scene/IsoShapes.tsx`.
-2. Tło hero i kontaktu rysuje `InfrastructureCanvas` (Canvas 2D bez bibliotek). Scena zatrzymuje się poza viewportem, w ukrytej karcie i przy reduced motion.
-3. Hero pokazuje drogę zmiany do produkcji: fotografia, a za nią pięć stacji (kod, budowanie, infrastruktura, chmura, obserwowalność) z dziesięcioma technologiami. Rysuje ją `HeroPipeline`, a dane i układy dla szerokich i wąskich ekranów są w `src/components/hero/pipeline.ts`. Trasa biegnie ulicami siatki tła, dlatego współrzędne stacji są wielokrotnościami czterech. Paczka na trasie jest ilustracją i nie udaje stanu na żywo. Modele stacji w `StationModel` pokazują, czym zajmuje się dany etap. W spoczynku hero nie może obciążać głównego wątku: paczka i stacje używają Web Animations (tylko `transform` i `opacity`), a pole bloków rysuje się tylko podczas budowania i interakcji, odświeżając jedynie zmieniony fragment. Reguły dotyczące `HeroTechnologyOrbit` i orbit nie obowiązują.
-4. Każdy projekt ma interaktywną mapę zasobów generowaną z `src/data/topologies.ts`. Opisy zasobów są w tłumaczeniach. Mapa pokazuje architekturę i nie udaje monitoringu na żywo. Elementy niewdrożone mają w danych `planned: true`, są przygaszone i opisane jako planowane.
-5. Oś doświadczenia wygląda jak graf commitów. Rola równoległa ma w danych `parallel: true`.
-6. Nagłówki używają klasy `display` (Archivo), tekst używa Inter. Nie dodawaj numerów sekcji ani rozstrzelonych etykiet nad nagłówkami.
-7. Kolory pozostają bez zmian: granat jako tło, azure jako akcja, cyan jako akcent.
+1. Cała strona to jeden rysunek techniczny. Przewijanie prowadzi kamerę: plan z góry, projekty, pojedyncze usługi, kompetencje, oś czasu, kursy i powrót do planu.
+2. Rysunek jest w `src/schematic`: `world.ts` buduje go z tych samych danych co tekst, `camera.ts` liczy rzut i przeloty, `render.ts` rysuje (Canvas 2D bez bibliotek), `steps.ts` opisuje widok każdego kroku, a `engine.ts` łączy kamerę z przewijaniem.
+3. W spoczynku nie rysuje się żadna klatka. Nie dodawaj animacji w pętli.
+4. Każda treść jest w HTML. Rysunek ma `aria-hidden` i nie niesie informacji, której nie ma w tekście.
+5. Nagłówek z nazwiskiem jest prawdziwym `h1` ułożonym na ziemi rysunku.
+6. Elementy projektu mają numery wspólne dla rysunku i listy. Elementy planowane mają linię przerywaną i podpis.
+7. Kompetencje zaznaczają na schemacie tylko wdrożone elementy projektów, lista jest w `evidence` w `src/data/expertise.ts`.
+8. Dane o wdrożeniu pochodzą z GitHub Actions (`useDeployment`). Gdy GitHub nie odpowiada, nie pokazuj nic. Nie wpisuj wartości na stałe.
+9. Poniżej 1024 px szerokości strona jest pionową trasą z osobnym widokiem w każdym kroku. Przy reduced motion kamera przeskakuje bez przelotu.
+10. Jeden kolor akcentu (`--accent`), jedna rodzina pisma (Archivo, rolę ustala szerokość). Bez kafelków, poświat, udawanego terminala i ekranu ładowania.
 
 ## Styl redakcyjny
 

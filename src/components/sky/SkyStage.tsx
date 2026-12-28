@@ -7,6 +7,10 @@ import { createSky } from "../../sky/sky";
 
 /** Pixels per frame, and the least that still looks like clouds. */
 const BUDGET = { wide: 620_000, narrow: 260_000, least: 100_000 };
+/** Share of the pixels drawn while the page scrolls, so scrolling stays smooth. */
+const MOVING = 0.3;
+/** Milliseconds after the last scroll before the full detail returns. */
+const SETTLE = 250;
 /** Share of the mist that covers the sky behind plain text. */
 const VEIL = 0.86;
 
@@ -72,6 +76,7 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     let frame = 0;
     let drawnAt = 0;
     let slow = 0;
+    let scrolledAt = -Infinity;
     let altitude = 0.62;
     let travel = window.scrollY;
     let look: [number, number] = [0, 0];
@@ -79,14 +84,19 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
 
     const veiled = () => state.veil > VEIL * 0.9;
 
+    // Behind the mist and in motion nobody sees detail, so it is not drawn.
+    const pixels = (now: number) => {
+      if (veiled()) return Math.min(budget, BUDGET.least);
+      if (still || now - scrolledAt > SETTLE) return budget;
+      return Math.max(Math.min(budget, BUDGET.least), budget * MOVING);
+    };
+
     const draw = (now: number, elapsed: number) => {
       if (!sky) return;
       const { innerWidth: width, innerHeight: height } = window;
-      // Behind the mist nobody sees detail, so it is not drawn.
-      const pixels = veiled() ? Math.min(budget, BUDGET.least) : budget;
       const scale = Math.min(
         window.devicePixelRatio || 1,
-        Math.sqrt(pixels / Math.max(1, width * height)),
+        Math.sqrt(pixels(now) / Math.max(1, width * height)),
       );
       const ease = (seconds: number) =>
         still ? 1 : 1 - Math.exp(-Math.min(elapsed, 100) / 1000 / seconds);
@@ -156,6 +166,10 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       setHour(state.hour);
       wake();
     };
+    const onMove = () => {
+      scrolledAt = performance.now();
+      onScroll();
+    };
     const onPointer = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || still) return;
       target = [
@@ -170,14 +184,14 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
 
     setLive(working);
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onMove, { passive: true });
     window.addEventListener("resize", onScroll);
     window.addEventListener("pointermove", onPointer, { passive: true });
     document.addEventListener("visibilitychange", wake);
     canvas.addEventListener("webglcontextlost", onLost);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", wake);

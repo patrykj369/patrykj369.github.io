@@ -13,15 +13,24 @@ interface InfrastructureCanvasProps {
    * tile size, so the field shares its grid with the scene in front of it.
    */
   clearings?: IsoPoint[];
+  /**
+   * Keeps traffic and waves running. Without it the scene moves only while it
+   * is being built or touched, and costs nothing in between.
+   */
+  ambient?: boolean;
+  /** Share of the height that the mask hides at the top. */
+  hiddenTop?: number;
   className?: string;
 }
 
-const MAX_PIXEL_RATIO = 1.75;
+const MAX_PIXEL_RATIO = 1.5;
 
 export const InfrastructureCanvas = ({
   anchorRef,
   active,
   clearings,
+  ambient = false,
+  hiddenTop = 0,
   className,
 }: InfrastructureCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -57,24 +66,32 @@ export const InfrastructureCanvas = ({
           : bounds.height / 2,
         halfTile: clearings && anchor ? anchor.width / 2 : undefined,
         clearings,
+        top: hiddenTop > 0 ? bounds.height * hiddenTop : undefined,
+        ambient,
       });
       field.draw(elapsed, 0, reducedMotion);
+      wake();
     };
 
     const tick = (now: number) => {
       const delta = Math.min((now - previous) / 1000, 0.05);
       previous = now;
       elapsed += delta;
-      field.draw(elapsed, delta);
-      frame = requestAnimationFrame(tick);
+      frame = field.draw(elapsed, delta) ? requestAnimationFrame(tick) : 0;
+    };
+
+    /** Starts the loop unless it already runs or nobody can see it. */
+    const wake = () => {
+      if (frame === 0 && onScreen && !document.hidden && !reducedMotion) {
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
     };
 
     const syncLoop = () => {
       cancelAnimationFrame(frame);
-      if (onScreen && !document.hidden && !reducedMotion) {
-        previous = performance.now();
-        frame = requestAnimationFrame(tick);
-      }
+      frame = 0;
+      wake();
     };
 
     const toLocal = (event: PointerEvent) => {
@@ -84,12 +101,17 @@ export const InfrastructureCanvas = ({
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "mouse") {
         field.setPointer(toLocal(event));
+        wake();
       }
     };
-    const onPointerLeave = () => field.setPointer(null);
+    const onPointerLeave = () => {
+      field.setPointer(null);
+      wake();
+    };
     const onPointerDown = (event: PointerEvent) => {
       const position = toLocal(event);
       field.addRipple(position.x, position.y, elapsed);
+      wake();
     };
 
     const resizeObserver =
@@ -116,7 +138,7 @@ export const InfrastructureCanvas = ({
       host.removeEventListener("pointerleave", onPointerLeave);
       host.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [active, anchorRef, clearings, reducedMotion]);
+  }, [active, ambient, anchorRef, clearings, hiddenTop, reducedMotion]);
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
 };

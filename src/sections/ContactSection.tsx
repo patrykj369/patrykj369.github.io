@@ -15,7 +15,7 @@ export const ContactSection = () => {
       id="contact"
       className="relative isolate overflow-hidden py-32 md:py-52"
     >
-      <InfrastructureCanvas active className="contact__field" />
+      <InfrastructureCanvas active ambient className="contact__field" />
       <Container className="text-center">
         <h2 className="display mx-auto max-w-4xl text-[clamp(1.6rem,3.4vw,2.75rem)] leading-[1.12] text-[var(--color-text)]">
           {t("contact.title")}

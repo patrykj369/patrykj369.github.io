@@ -15,8 +15,6 @@ export type StationId =
 export interface PipelineStation {
   /** Also the key under hero.stations with the visible name. */
   id: StationId;
-  /** Height of the model, used to place a label above it. */
-  height: number;
   technologies: TechnologyItem[];
 }
 
@@ -24,7 +22,6 @@ export interface PipelineStation {
 export const stations: PipelineStation[] = [
   {
     id: "code",
-    height: 48,
     technologies: [
       { name: "Git", asset: "git" },
       { name: "PowerShell", icon: PowerShellIcon },
@@ -33,7 +30,6 @@ export const stations: PipelineStation[] = [
   },
   {
     id: "build",
-    height: 66,
     technologies: [
       { name: "CI/CD", icon: Workflow },
       { name: "Docker", icon: DockerIcon },
@@ -41,7 +37,6 @@ export const stations: PipelineStation[] = [
   },
   {
     id: "infrastructure",
-    height: 52,
     technologies: [
       { name: "Terraform", asset: "terraform" },
       { name: "Ansible", asset: "ansible" },
@@ -49,12 +44,10 @@ export const stations: PipelineStation[] = [
   },
   {
     id: "cloud",
-    height: 138,
     technologies: [{ name: "Microsoft Azure", asset: "azure" }],
   },
   {
     id: "observability",
-    height: 70,
     technologies: [
       { name: "Grafana", asset: "grafana" },
       { name: "Prometheus", asset: "prometheus" },
@@ -77,9 +70,9 @@ export interface PipelineLayout {
 }
 
 export const wideLayout: PipelineLayout = {
-  viewBox: { x: -740, y: -290, width: 1480, height: 490 },
-  portrait: 224,
-  scale: 1,
+  viewBox: { x: -705, y: -272, width: 1470, height: 484 },
+  portrait: 152,
+  scale: 1.36,
   points: [
     { x: -12, y: 8 },
     { x: -4, y: 8 },
@@ -91,9 +84,9 @@ export const wideLayout: PipelineLayout = {
 };
 
 export const tallLayout: PipelineLayout = {
-  viewBox: { x: -190, y: -425, width: 380, height: 855 },
-  portrait: 176,
-  scale: 0.74,
+  viewBox: { x: -190, y: -368, width: 380, height: 805 },
+  portrait: 124,
+  scale: 0.9,
   points: [
     { x: -8, y: -8 },
     { x: -4, y: -8 },

@@ -25,6 +25,7 @@ export const HeroSection = ({ ready }: HeroSectionProps) => {
         anchorRef={anchorRef}
         active={ready}
         clearings={layout.points}
+        hiddenTop={0.3}
         className="hero__field"
       />
       <Container className="hero__copy">

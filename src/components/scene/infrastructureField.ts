@@ -14,6 +14,7 @@ interface Cell {
   base: number;
   accent: number;
   height: number;
+  shade: number;
 }
 
 interface Packet {
@@ -32,11 +33,17 @@ export interface FieldOptions {
   halfTile?: number;
   /** Tiles whose surroundings stay empty. */
   clearings?: IsoPoint[];
+  /** Rows above this line are invisible and never created. */
+  top?: number;
+  /** Traffic and waves that keep the scene moving without the visitor. */
+  ambient: boolean;
 }
 
 const SHADES = 24;
+/** Differs from every real shade, so a new block is painted at least once. */
+const NEVER_PAINTED = -2;
 /** Radius of a clearing in tiles. */
-const CLEARING = 3.3;
+const CLEARING = 3.6;
 const AZURE: Rgb = [47, 140, 255];
 const CYAN: Rgb = [45, 212, 191];
 const PACKET_COLORS = ["#2f8cff", "#2dd4bf", "#a3ff73"];
@@ -73,7 +80,8 @@ export class InfrastructureField {
   private width = 0;
   private height = 0;
   private halfTile = 34;
-  private options: FieldOptions = { originX: 0, originY: 0 };
+  private ratio = 1;
+  private options: FieldOptions = { originX: 0, originY: 0, ambient: false };
   private pointer: { x: number; y: number } | null = null;
   private ripples: { x: number; y: number; startedAt: number }[] = [];
 
@@ -83,6 +91,7 @@ export class InfrastructureField {
     this.width = width;
     this.height = height;
     this.options = options;
+    this.ratio = ratio;
     this.halfTile = options.halfTile ?? (width < 640 ? 24 : 34);
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
@@ -95,7 +104,7 @@ export class InfrastructureField {
 
     for (let depth = -reach; depth <= reach; depth += 1) {
       const screenY = options.originY + (depth * halfTile) / 2;
-      if (screenY < -halfTile || screenY > height + 90) {
+      if (screenY < (options.top ?? -halfTile) || screenY > height + 90) {
         continue;
       }
       for (let side = -reach; side <= reach; side += 1) {
@@ -130,6 +139,7 @@ export class InfrastructureField {
           base: 5 + noise * noise * 34 * (0.35 + district),
           accent: noise > 0.9 ? 1 : 0,
           height: previous.get(`${x}:${y}`) ?? 0,
+          shade: NEVER_PAINTED,
         });
       }
     }
@@ -153,17 +163,139 @@ export class InfrastructureField {
     this.ripples = [...this.ripples.slice(-2), { ...tile, startedAt: time }];
   }
 
-  /** `time` is counted in seconds from the moment the build starts. */
-  draw(time: number, delta: number, settle = false) {
-    const { context, halfTile } = this;
-    context.clearRect(0, 0, this.width, this.height);
-
+  /**
+   * `time` is counted in seconds from the moment the build starts. Returns
+   * false when every block rests and the next frame would look the same.
+   */
+  draw(time: number, delta: number, settle = false): boolean {
     const easing = settle ? 1 : 1 - Math.exp(-delta * 7);
-    const sweep = settle ? -99 : ((time % SWEEP_PERIOD) - 1) * 11;
+    const { ambient } = this.options;
     this.ripples = this.ripples.filter((ripple) => time - ripple.startedAt < 3);
 
+    let moving = this.ripples.length > 0;
+    const dirty = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
+
+    for (const cell of this.cells) {
+      const built = settle
+        ? 1
+        : clamp01((time * BUILD_SPEED - cell.distance) / 5);
+      if (built < 1) {
+        moving = true;
+      }
+      const { target, energy } = this.excite(cell, time, built, settle);
+      const shade = built === 0 ? -1 : Math.round(energy * (SHADES - 1));
+      const difference = target - cell.height;
+      const isResting = Math.abs(difference) < 0.15;
+
+      if (isResting && shade === cell.shade) {
+        continue;
+      }
+      if (!isResting) {
+        moving = true;
+      }
+      const previous = cell.height;
+      cell.height = isResting ? target : previous + difference * easing;
+      cell.shade = shade;
+      this.extend(dirty, cell, Math.max(previous, cell.height));
+    }
+
+    if (settle || ambient) {
+      this.paint(0, 0, this.width, this.height, settle ? 0 : delta);
+      return ambient && !settle;
+    }
+    if (dirty.right > dirty.left) {
+      // Whole device pixels, otherwise the soft clip edge would leave seams.
+      const { ratio } = this;
+      const left = Math.floor(dirty.left * ratio) / ratio;
+      const top = Math.floor(dirty.top * ratio) / ratio;
+      this.paint(
+        left,
+        top,
+        Math.ceil(dirty.right * ratio) / ratio - left,
+        Math.ceil(dirty.bottom * ratio) / ratio - top,
+        0,
+      );
+    }
+    return moving;
+  }
+
+  /** Height and glow a block is heading for at the given moment. */
+  private excite(cell: Cell, time: number, built: number, settle: boolean) {
+    let energy = cell.accent * 0.72;
+    let lift = 0;
+
+    // The build front overshoots before it settles.
+    const front = built > 0 && built < 1 ? Math.sin(built * Math.PI) : 0;
+    lift += front * 34;
+    energy += front * 0.8;
+
+    if (this.options.ambient && !settle && time > 3) {
+      const sweep = ((time % SWEEP_PERIOD) - 1) * 11;
+      const wave = clamp01(1 - Math.abs(cell.distance - sweep) / 2.2);
+      lift += wave * 9;
+      energy += wave * 0.3;
+    }
+
+    if (this.pointer) {
+      const near = clamp01(
+        1 - Math.hypot(cell.x - this.pointer.x, cell.y - this.pointer.y) / 4.2,
+      );
+      lift += near * near * 58;
+      energy += near * near * 1.1;
+    }
+
+    for (const ripple of this.ripples) {
+      const age = time - ripple.startedAt;
+      const offset = Math.abs(
+        Math.hypot(cell.x - ripple.x, cell.y - ripple.y) - age * 13,
+      );
+      const strength = clamp01(1 - offset / 2.4) * (1 - age / 3);
+      lift += strength * 46;
+      energy += strength;
+    }
+
+    return { target: cell.base * built + lift, energy: clamp01(energy) };
+  }
+
+  private place(cell: Cell) {
+    const center = isoProject(cell.x, cell.y, 0, this.halfTile);
+    return {
+      x: this.options.originX + center.x,
+      y: this.options.originY + center.y,
+    };
+  }
+
+  private extend(
+    area: { left: number; top: number; right: number; bottom: number },
+    cell: Cell,
+    height: number,
+  ) {
+    const { x, y } = this.place(cell);
+    const { halfTile } = this;
+    area.left = Math.min(area.left, Math.floor(x - halfTile));
+    area.right = Math.max(area.right, Math.ceil(x + halfTile));
+    area.top = Math.min(area.top, Math.floor(y - height - halfTile / 2));
+    area.bottom = Math.max(area.bottom, Math.ceil(y + halfTile / 2));
+  }
+
+  /** Repaints one rectangle, from the rear blocks to the front ones. */
+  private paint(
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    delta: number,
+  ) {
+    const { context, halfTile } = this;
+    const packets =
+      this.options.ambient && delta > 0 ? this.movePackets(delta) : [];
     let packetIndex = 0;
-    const packets = settle ? [] : this.movePackets(delta);
+
+    context.save();
+    context.beginPath();
+    context.rect(left, top, width, height);
+    context.clip();
+    context.clearRect(left, top, width, height);
 
     for (const cell of this.cells) {
       const depth = cell.x + cell.y;
@@ -174,51 +306,20 @@ export class InfrastructureField {
         this.drawPacket(packets[packetIndex].packet);
         packetIndex += 1;
       }
-
-      const built = settle
-        ? 1
-        : clamp01((time * BUILD_SPEED - cell.distance) / 5);
-      if (built === 0) {
+      if (cell.shade < 0) {
         continue;
       }
-
-      let energy = cell.accent * 0.72;
-      let lift = 0;
-
-      // The build front overshoots before it settles.
-      const front = built < 1 ? Math.sin(built * Math.PI) : 0;
-      lift += front * 34;
-      energy += front * 0.8;
-
-      if (time > 3) {
-        const wave = clamp01(1 - Math.abs(cell.distance - sweep) / 2.2);
-        lift += wave * 9;
-        energy += wave * 0.3;
+      const { x, y } = this.place(cell);
+      if (
+        x + halfTile > left &&
+        x - halfTile < left + width &&
+        y + halfTile / 2 > top &&
+        y - cell.height - halfTile / 2 < top + height
+      ) {
+        this.drawBlock(cell, x, y);
       }
-
-      if (this.pointer) {
-        const near = clamp01(
-          1 -
-            Math.hypot(cell.x - this.pointer.x, cell.y - this.pointer.y) / 4.2,
-        );
-        lift += near * near * 58;
-        energy += near * near * 1.1;
-      }
-
-      for (const ripple of this.ripples) {
-        const age = time - ripple.startedAt;
-        const offset = Math.abs(
-          Math.hypot(cell.x - ripple.x, cell.y - ripple.y) - age * 13,
-        );
-        const strength = clamp01(1 - offset / 2.4) * (1 - age / 3);
-        lift += strength * 46;
-        energy += strength;
-      }
-
-      const target = cell.base * built + lift;
-      cell.height += (target - cell.height) * easing;
-      this.drawBlock(cell, clamp01(energy), halfTile);
     }
+    context.restore();
   }
 
   private toTile(x: number, y: number) {
@@ -275,16 +376,13 @@ export class InfrastructureField {
     context.fill();
   }
 
-  private drawBlock(cell: Cell, energy: number, halfTile: number) {
-    const { context, options } = this;
-    const center = isoProject(cell.x, cell.y, 0, halfTile);
-    const x = options.originX + center.x;
-    const y = options.originY + center.y;
+  private drawBlock(cell: Cell, x: number, y: number) {
+    const { context, halfTile } = this;
     const w = halfTile * 0.8;
     const h = w / 2;
     const top = y - cell.height;
     const palette = PALETTES[(cell.x + cell.y) % 3 === 0 ? 1 : 0];
-    const shade = palette[Math.round(energy * (SHADES - 1))];
+    const shade = palette[cell.shade];
 
     context.fillStyle = shade.left;
     context.beginPath();

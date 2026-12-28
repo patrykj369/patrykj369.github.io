@@ -498,6 +498,18 @@ Wymagania obowiązujące przy kolejnych zmianach:
 40. Przyciski `PL` i `EN` używają standardowego kursora pointer.
 41. Nie inicjalizuj projektu od początku.
 
+### Kierunek wizualny: izometryczna infrastruktura
+
+Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią.
+
+1. Wspólnym językiem strony jest rzut izometryczny 2:1. Projekcja i trasy znajdują się w `src/lib/iso.ts`, a bryły SVG w `src/components/scene/IsoShapes.tsx`.
+2. Tło hero i kontaktu rysuje `InfrastructureCanvas` (Canvas 2D bez bibliotek). Scena zatrzymuje się poza viewportem, w ukrytej karcie i przy reduced motion.
+3. Hero ma trzy poziome orbity leżące na ziemi pod fotografią. Obracają się z jedną prędkością, a kąty startowe są dobrane tak, aby etykiety nigdy się nie zakrywały.
+4. Każdy projekt ma interaktywną mapę zasobów generowaną z `src/data/topologies.ts`. Opisy zasobów są w tłumaczeniach. Mapa pokazuje architekturę i nie udaje monitoringu na żywo.
+5. Oś doświadczenia wygląda jak graf commitów. Rola równoległa ma w danych `parallel: true`.
+6. Nagłówki używają klasy `display` (Archivo), tekst używa Inter. Nie dodawaj numerów sekcji ani rozstrzelonych etykiet nad nagłówkami.
+7. Kolory pozostają bez zmian: granat jako tło, azure jako akcja, cyan jako akcent.
+
 ## Styl redakcyjny
 
 W tekstach widocznych na stronie nie używaj znaków pauzy `-` ani półpauzy `-`.

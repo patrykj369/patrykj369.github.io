@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
+import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
 import plTranslations from "./i18n/locales/pl.json";
@@ -574,5 +575,40 @@ describe("Portfolio app", () => {
     render(<App />);
 
     expect(screen.queryByText("TechnologyOrbit")).not.toBeInTheDocument();
+  });
+
+  it("describes the selected resource on the architecture map", () => {
+    sessionStorage.setItem("portfolio.intro.seen", "true");
+    render(<App />);
+
+    const vault = screen.getByRole("button", { name: "Azure Key Vault" });
+    expect(vault).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.keyDown(vault, { key: "Enter" });
+
+    expect(vault).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/Magazyn sekretów aplikacji/)).toBeInTheDocument();
+  });
+
+  it("links only existing resources on the architecture maps", () => {
+    projects.forEach(({ topology }) => {
+      const ids = topology.resources.map(({ id }) => id);
+
+      expect(ids).toContain(topology.initialResource);
+      topology.links.flat().forEach((id) => expect(ids).toContain(id));
+    });
+  });
+
+  it("closes the mobile menu on Escape and returns focus", () => {
+    sessionStorage.setItem("portfolio.intro.seen", "true");
+    render(<App />);
+
+    const menuButton = screen.getByRole("button", { name: "Otwórz menu" });
+    menuButton.focus();
+    fireEvent.click(menuButton);
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton).toHaveFocus();
   });
 });

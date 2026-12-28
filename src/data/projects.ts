@@ -1,9 +1,15 @@
+import {
+  guestbookTopology,
+  networkLabTopology,
+  type ProjectTopology,
+} from "./topologies";
+
 export interface PortfolioProject {
   id: string;
-  // title: string;
   translationKey: string;
   repoUrl: string;
   technologies: string[];
+  topology: ProjectTopology;
   images: {
     src: string;
     altKey: string;
@@ -15,7 +21,6 @@ export interface PortfolioProject {
 export const projects: PortfolioProject[] = [
   {
     id: "azure-terraform-docker-guestbook",
-    // title: "Azure Terraform Docker Guestbook",
     translationKey: "projects.featured",
     repoUrl: "https://github.com/patrykj369/azure-terraform-docker-guestbook",
     technologies: [
@@ -36,6 +41,7 @@ export const projects: PortfolioProject[] = [
       "Checkov",
       "OWASP ZAP",
     ],
+    topology: guestbookTopology,
     images: [
       {
         src: "/projects/guestbook/azure-architecture-overview.webp",
@@ -65,7 +71,6 @@ export const projects: PortfolioProject[] = [
   },
   {
     id: "azure-network-infrastructure-lab",
-    // title: "Azure Network Infrastructure Lab",
     translationKey: "projects.networkLab",
     repoUrl: "https://github.com/patrykj369/zis-azure-terraform",
     technologies: [
@@ -78,6 +83,7 @@ export const projects: PortfolioProject[] = [
       "Wazuh",
       "Git",
     ],
+    topology: networkLabTopology,
     images: [
       {
         src: "/projects/network-lab/project-overview.webp",

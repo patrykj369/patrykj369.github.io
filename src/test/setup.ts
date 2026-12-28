@@ -48,3 +48,6 @@ Object.defineProperty(globalThis, "IntersectionObserver", {
   configurable: true,
   value: MockIntersectionObserver,
 });
+
+// jsdom has no canvas implementation, decorative scenes simply stay idle.
+HTMLCanvasElement.prototype.getContext = () => null;

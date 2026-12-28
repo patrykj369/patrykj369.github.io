@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { getInteractiveCardClasses } from "../common/interactiveCardStyles";
+import { TechList } from "../common/TechList";
 
 const noWrapPhrases = ["CZĘŚĆ ETATU", "PART TIME", "DevOps Engineer"];
 
@@ -27,8 +27,7 @@ interface TimelineItemProps {
   company: string;
   period: string;
   description: string;
-  tags?: ReactNode;
-  className?: string;
+  tags: string[];
 }
 
 export const TimelineItem = ({
@@ -37,34 +36,28 @@ export const TimelineItem = ({
   period,
   description,
   tags,
-  className,
 }: TimelineItemProps) => {
   return (
     <article
-      className={getInteractiveCardClasses(
-        "experience",
-        `relative flex h-full flex-col p-5 ${className ?? ""}`,
-      )}
+      className={getInteractiveCardClasses("flex h-full flex-col p-6 md:p-8")}
     >
-      <span
-        className="absolute left-0 top-7 h-10 w-1 rounded-r-full bg-[linear-gradient(180deg,var(--color-azure),transparent)] opacity-0 transition duration-200 [@media(hover:hover)_and_(pointer:fine)]:group-hover/card:opacity-100"
-        aria-hidden="true"
-      />
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
-        <div className="md:max-w-[20rem]">
-          <h3 className="text-xl font-semibold text-[var(--color-text)]">
+      <div className="flex flex-col gap-4 md:flex-row md:justify-between md:gap-10">
+        <div className="md:w-[20rem] md:shrink-0">
+          <h3 className="display text-xl leading-tight text-[var(--color-text)] md:text-2xl">
             {renderWithNoWrapPhrases(heading)}
           </h3>
-          <p className="mt-1 text-sm text-[var(--color-cyan)]">{company}</p>
-          <p className="mt-1 font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-text-subtle)]">
+          <p className="mt-2 text-[var(--color-cyan)]">{company}</p>
+          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
             {renderWithNoWrapPhrases(period)}
           </p>
         </div>
-        <p className="text-[var(--color-text-muted)] md:max-w-[62ch]">
-          {description}
-        </p>
+        <div className="md:flex-1">
+          <p className="text-pretty text-[var(--color-text-muted)]">
+            {description}
+          </p>
+          <TechList items={tags} className="mt-5" />
+        </div>
       </div>
-      {tags ? <div className="mt-4 flex flex-wrap gap-2">{tags}</div> : null}
     </article>
   );
 };

@@ -7,18 +7,13 @@ export const useActiveSection = (ids: SectionId[]): SectionId => {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-
-        if (visible.length > 0) {
-          setActive(visible[0].target.id as SectionId);
+        const current = entries.find((entry) => entry.isIntersecting);
+        if (current) {
+          setActive(current.target.id as SectionId);
         }
       },
-      {
-        rootMargin: "-96px 0px -50% 0px",
-        threshold: [0.2, 0.4, 0.6],
-      },
+      // A thin line below the header: works for sections of any height.
+      { rootMargin: "-40% 0px -60% 0px" },
     );
 
     ids.forEach((id) => {

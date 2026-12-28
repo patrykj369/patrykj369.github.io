@@ -1,5 +1,6 @@
+import type { PropsWithChildren } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { m } from "motion/react";
 import { profile } from "../data/profile";
 import { publicationItems } from "../data/publications";
 import { educationItems } from "../data/education";
@@ -7,7 +8,18 @@ import { Container } from "../components/common/Container";
 import { getInteractiveButtonClasses } from "../components/common/interactiveButtonStyles";
 import { SectionReveal } from "../components/common/SectionReveal";
 import { SectionHeading } from "../components/common/SectionHeading";
-import { BentoCard } from "../components/ui/BentoCard";
+import { OrcidIcon } from "../components/icons/BrandIcons";
+
+const Column = ({ title, children }: PropsWithChildren<{ title: string }>) => (
+  <div>
+    <h3 className="display border-b border-[var(--color-border-active)] pb-4 text-2xl text-[var(--color-text)]">
+      {title}
+    </h3>
+    {children}
+  </div>
+);
+
+const rowClassName = "border-b border-[var(--color-border)] py-4";
 
 export const AcademicSection = () => {
   const { t } = useTranslation();
@@ -16,118 +28,80 @@ export const AcademicSection = () => {
   }) as string[];
 
   return (
-    <SectionReveal id="academic" className="py-16 md:py-24" variant="academic">
+    <SectionReveal id="academic">
       <Container>
         <SectionHeading
           title={t("academic.title")}
           subtitle={t("academic.subtitle")}
-          eyebrow="06"
         />
-        <div className="grid gap-4 lg:grid-cols-3">
-          <m.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.16 }}
-            transition={{ duration: 0.42, ease: "easeOut" }}
-          >
-            <BentoCard variant="academic" className="p-5">
-              <h3 className="text-lg font-semibold text-[var(--color-text)]">
-                {t("academic.education.title")}
-              </h3>
-              <ul className="mt-4 grid gap-3">
-                {educationItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className="rounded-xl border border-[var(--color-border)] px-3 py-2"
-                  >
-                    <p className="text-sm text-[var(--color-text)]">
-                      {t(item.titleKey)}
-                    </p>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      {t(item.institutionKey)}
-                    </p>
-                    <p className="font-mono text-xs text-[var(--color-text-subtle)]">
-                      {t(item.periodKey)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </BentoCard>
-          </m.div>
+        <div className="grid gap-12 lg:grid-cols-[1fr_0.8fr_1.2fr] lg:gap-10">
+          <Column title={t("academic.education.title")}>
+            <ul>
+              {educationItems.map((item) => (
+                <li key={item.id} className={rowClassName}>
+                  <p className="font-medium text-[var(--color-text)]">
+                    {t(item.titleKey)}
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                    {t(item.institutionKey)}
+                  </p>
+                  <p className="text-sm text-[var(--color-text-subtle)]">
+                    {t(item.periodKey)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Column>
 
-          <m.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.16 }}
-            transition={{ duration: 0.42, ease: "easeOut", delay: 0.08 }}
-          >
-            <BentoCard variant="academic" className="p-5">
-              <h3 className="text-lg font-semibold text-[var(--color-text)]">
-                {t("academic.teaching.title")}
-              </h3>
-              <ul className="mt-4 grid gap-2 text-sm text-[var(--color-text-muted)]">
-                {teachingAreas.map((area) => (
-                  <li
-                    key={area}
-                    className="rounded-xl border border-[var(--color-border)] px-3 py-2"
-                  >
-                    {area}
-                  </li>
-                ))}
-              </ul>
-            </BentoCard>
-          </m.div>
+          <Column title={t("academic.teaching.title")}>
+            <ul>
+              {teachingAreas.map((area) => (
+                <li
+                  key={area}
+                  className={`${rowClassName} text-[var(--color-text)]`}
+                >
+                  {area}
+                </li>
+              ))}
+            </ul>
+          </Column>
 
-          <m.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.16 }}
-            transition={{ duration: 0.42, ease: "easeOut", delay: 0.16 }}
-          >
-            <BentoCard variant="academic" className="p-5">
-              <h3 className="text-lg font-semibold text-[var(--color-text)]">
-                {t("academic.publications.title")}
-              </h3>
-              <ul className="mt-4 grid gap-3">
-                {publicationItems.map((publication) => (
-                  <li
-                    key={publication.id}
-                    className="rounded-xl border border-[var(--color-border)] px-3 py-2"
+          <Column title={t("academic.publications.title")}>
+            <ul>
+              {publicationItems.map((publication) => (
+                <li key={publication.id} className={rowClassName}>
+                  <p className="font-medium text-[var(--color-text)]">
+                    {publication.title}
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                    {publication.subtitle}
+                  </p>
+                  <a
+                    href={publication.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${t("academic.publications.read")}: ${publication.title}`}
+                    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--color-cyan)] underline-offset-4 hover:underline"
                   >
-                    <p className="text-sm text-[var(--color-text)]">
-                      {publication.title}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      {publication.subtitle}
-                    </p>
-                    <a
-                      href={publication.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={getInteractiveButtonClasses({
-                        variant: "secondary",
-                        className:
-                          "mt-2 min-h-0 rounded-full px-3 py-1.5 text-xs font-medium",
-                      })}
-                    >
-                      {t("academic.publications.read")}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <a
-                href={profile.orcidUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={getInteractiveButtonClasses({
-                  variant: "secondary",
-                  className: "mt-4 px-4 py-2 text-sm font-semibold",
-                })}
-              >
-                {t("academic.publications.viewOrcid")}
-              </a>
-            </BentoCard>
-          </m.div>
+                    {t("academic.publications.read")}
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={profile.orcidUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={getInteractiveButtonClasses({
+                variant: "secondary",
+                className: "mt-6",
+              })}
+            >
+              <OrcidIcon className="h-4 w-4 text-[var(--color-cyan)]" />
+              {t("academic.publications.viewOrcid")}
+            </a>
+          </Column>
         </div>
       </Container>
     </SectionReveal>

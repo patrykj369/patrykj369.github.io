@@ -14,7 +14,8 @@
     "linkedin": "LinkedIn",
     "orcid": "ORCID",
     "email": "Mail",
-    "mobileNavigation": "Nawigacja mobilna"
+    "mobileNavigation": "Nawigacja mobilna",
+    "primaryNavigation": "Nawigacja główna"
   },
   "navigation": {
     "home": "Start",
@@ -24,15 +25,12 @@
     "credentials": "Certyfikaty",
     "projects": "Projekty",
     "academic": "Nauka",
-    "contact": "Kontakt",
-    "brand": "PJ | DEVOPS"
+    "contact": "Kontakt"
   },
   "hero": {
-    "eyebrow": "AZURE • DEVOPS • SYSTEMS",
     "hello": "Cześć, jestem",
     "name": "Patryk Jabłoński",
     "headline": "Inżynier systemowy i DevOps, specjalizujący się w Microsoft Azure.",
-    "roles": ["Inżynier", "Wykładowca akademicki", "Doktorant"],
     "description": "Pracuję z infrastrukturą Azure, systemami Windows i Linux oraz automatyzacją wdrożeń. Tworzę rozwiązania w Terraformie, rozwijam potoki CI/CD i wspieram utrzymanie środowisk produkcyjnych.",
     "featuredProject": "Zobacz projekty",
     "contactButton": "Napisz do mnie",
@@ -130,14 +128,35 @@
       "hideProjectGallery": "Ukryj galerię"
     },
     "featured": {
-      "title": "Azure Terraform Docker Guestbook (W trakcie rozbudowy)",
+      "title": "Azure Terraform Docker Guestbook (W trakcie rozbudowy)",
       "tagline": "Kompletny proces CI/CD dla aplikacji kontenerowej .NET wdrażanej w Microsoft Azure.",
       "description": "Projekt pokazuje pełny proces zaprojektowania, utworzenia, zabezpieczenia i wdrożenia aplikacji chmurowej. Infrastruktura jest tworzona w Terraformie, aplikacja działa w kontenerze Docker, a GitHub Actions realizuje planowanie i wdrożenie infrastruktury, testy, skanowanie bezpieczeństwa, budowę obrazu oraz publikację do Azure Container Apps."
     },
     "networkLab": {
-      "title": "Azure Network Infrastructure Lab (W trakcie rozbudowy)",
+      "title": "Azure Network Infrastructure Lab (W trakcie rozbudowy)",
       "tagline": "Projekt dydaktyczny przygotowany dla studentów zarządzania infrastrukturą sieciową.",
       "description": "Laboratorium Infrastructure as Code przygotowane jako przykład dydaktyczny dla studentów zarządzania infrastrukturą sieciową. Projekt wdraża w Microsoft Azure grupę zasobów, sieć wirtualną, trzy segmenty sieci, reguły Network Security Group, maszyny Windows Server oraz maszynę Ubuntu przygotowaną do monitorowania bezpieczeństwa z Wazuh. Pokazuje segmentację sieci, ograniczenie dostępu do warstwy backendowej i powtarzalne tworzenie środowiska przy użyciu Terraform."
+    },
+    "topology": {
+      "label": "Interaktywna mapa zasobów: {{name}}",
+      "hint": "Wybierz element na mapie, aby zobaczyć jego rolę.",
+      "resources": {
+        "identity": "Tożsamość zarządzana przez Azure, dzięki której zasoby uwierzytelniają się bez haseł w kodzie.",
+        "vault": "Magazyn sekretów aplikacji, trzymanych poza kodem i obrazem kontenera.",
+        "registry": "Rejestr, do którego trafia obraz Docker zbudowany w GitHub Actions.",
+        "dns": "Prywatna strefa DNS, która kieruje nazwę bazy danych na adres wewnątrz sieci.",
+        "sqlServer": "Serwer bazodanowy dostępny dla aplikacji przez Private Endpoint.",
+        "database": "Baza danych, w której aplikacja przechowuje wpisy księgi gości.",
+        "endpoint": "Prywatny adres serwera SQL wewnątrz sieci wirtualnej.",
+        "logs": "Obszar roboczy, w którym zbierane są logi środowiska.",
+        "app": "Aplikacja .NET uruchomiona w kontenerze, w środowisku połączonym z siecią wirtualną.",
+        "nsg": "Reguły ruchu, które decydują, co może wejść do tego segmentu sieci.",
+        "nsgBackend": "Reguły, które ograniczają dostęp do warstwy backendowej.",
+        "vmWazuh": "Maszyna Ubuntu przygotowana do monitorowania bezpieczeństwa z Wazuh.",
+        "vmFrontend": "Maszyna Windows Server w segmencie dostępnym z zewnątrz.",
+        "vmBackend": "Maszyna Windows Server bez publicznego adresu IP, odizolowana w osobnym segmencie.",
+        "publicIp": "Publiczny adres, przez który można połączyć się z maszyną."
+      }
     },
     "gallery": {
       "architecture": "Przegląd architektury Azure i warstw infrastruktury",

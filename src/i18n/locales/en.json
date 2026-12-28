@@ -14,7 +14,8 @@
     "linkedin": "LinkedIn",
     "orcid": "ORCID",
     "email": "Mail",
-    "mobileNavigation": "Mobile navigation"
+    "mobileNavigation": "Mobile navigation",
+    "primaryNavigation": "Primary navigation"
   },
   "navigation": {
     "home": "Home",
@@ -24,15 +25,12 @@
     "credentials": "Certifications",
     "projects": "Projects",
     "academic": "Academic",
-    "contact": "Contact",
-    "brand": "PJ | DEVOPS"
+    "contact": "Contact"
   },
   "hero": {
-    "eyebrow": "AZURE • DEVOPS • SYSTEMS",
     "hello": "Hi, I'm",
     "name": "Patryk Jabłoński",
     "headline": "DevOps & Systems Engineer focused on Microsoft Azure.",
-    "roles": ["Engineer", "Academic Lecturer", "PhD Student"],
     "description": "I work with Azure infrastructure, Windows and Linux systems, and deployment automation. I build solutions using Terraform, develop CI/CD pipelines, and help maintain production environments.",
     "featuredProject": "View projects",
     "contactButton": "Contact me",
@@ -130,14 +128,35 @@
       "hideProjectGallery": "Hide gallery"
     },
     "featured": {
-      "title": "Azure Terraform Docker Guestbook (Under development)",
+      "title": "Azure Terraform Docker Guestbook (Under development)",
       "tagline": "A complete CI/CD process for a containerized .NET application deployed to Microsoft Azure.",
       "description": "This project demonstrates the complete process of designing, provisioning, securing, and deploying a cloud application. Infrastructure is created with Terraform, the application runs in Docker, and GitHub Actions handles infrastructure planning and deployment, testing, security scanning, image build, and release to Azure Container Apps."
     },
     "networkLab": {
-      "title": "Azure Network Infrastructure Lab (Under development)",
+      "title": "Azure Network Infrastructure Lab (Under development)",
       "tagline": "A teaching project prepared for Network Infrastructure Management students.",
       "description": "An Infrastructure as Code lab created as a teaching example for Network Infrastructure Management students. The project deploys an Azure Resource Group, a Virtual Network, three network segments, Network Security Groups, Windows Server virtual machines, and an Ubuntu virtual machine prepared for security monitoring with Wazuh. It demonstrates network segmentation, restricted backend access, and repeatable environment provisioning with Terraform."
+    },
+    "topology": {
+      "label": "Interactive resource map: {{name}}",
+      "hint": "Select an element on the map to see its role.",
+      "resources": {
+        "identity": "An identity managed by Azure that lets resources authenticate without passwords in code.",
+        "vault": "Stores application secrets outside the code and the container image.",
+        "registry": "Receives the Docker image built in GitHub Actions.",
+        "dns": "A private DNS zone that resolves the database name to an address inside the network.",
+        "sqlServer": "The database server, reached by the application through a Private Endpoint.",
+        "database": "The database where the application keeps guestbook entries.",
+        "endpoint": "A private address of the SQL server inside the virtual network.",
+        "logs": "The workspace that collects logs from the environment.",
+        "app": "A .NET application running in a container, in an environment connected to the virtual network.",
+        "nsg": "Traffic rules that decide what may enter this network segment.",
+        "nsgBackend": "Rules that restrict access to the backend tier.",
+        "vmWazuh": "An Ubuntu machine prepared for security monitoring with Wazuh.",
+        "vmFrontend": "A Windows Server machine in the segment reachable from outside.",
+        "vmBackend": "A Windows Server machine without a public IP address, isolated in its own segment.",
+        "publicIp": "A public address used to connect to the machine."
+      }
     },
     "gallery": {
       "architecture": "Azure architecture overview and infrastructure layers",

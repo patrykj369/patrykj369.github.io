@@ -1,5 +1,4 @@
-import { LazyMotion, domAnimation } from "motion/react";
-import { m } from "motion/react";
+import { LazyMotion, domAnimation, m } from "motion/react";
 import { PortfolioPreloader } from "./components/layout/PortfolioPreloader";
 import { Header } from "./components/layout/Header";
 import { Footer } from "./components/layout/Footer";
@@ -19,9 +18,10 @@ import { AcademicSection } from "./sections/AcademicSection";
 import { ContactSection } from "./sections/ContactSection";
 import { useLanguage } from "./hooks/useLanguage";
 
+const sectionIds = navigation.map((item) => item.id);
+
 function App() {
-  const ids = navigation.map((item) => item.id);
-  const activeSection = useActiveSection(ids);
+  const activeSection = useActiveSection(sectionIds);
   useLanguage();
   const intro = useIntroLoader();
 
@@ -71,7 +71,7 @@ function App() {
         <ScrollProgress />
         <Header activeSection={activeSection} />
         <m.main id="main-content" aria-busy={intro.isVisible}>
-          <HeroSection />
+          <HeroSection ready={intro.isReady} />
           <AboutSection />
           <ExpertiseSection />
           <ExperienceSection />

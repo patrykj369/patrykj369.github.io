@@ -1,5 +1,5 @@
 export interface ExpertiseCategory {
-  id: string;
+  id: "cloud" | "cicd" | "ops" | "automation";
   titleKey: string;
   descriptionKey: string;
   technologies: string[];

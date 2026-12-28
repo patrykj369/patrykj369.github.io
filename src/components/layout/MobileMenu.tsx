@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { SectionId } from "../../data/navigation";
 import { navigation } from "../../data/navigation";
@@ -17,13 +18,49 @@ export const MobileMenu = ({
 }: MobileMenuProps) => {
   const { t } = useTranslation();
 
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const trigger = document.activeElement as HTMLElement | null;
+    const focusable =
+      panelRef.current?.querySelectorAll<HTMLElement>("a, button") ?? [];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    first?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      } else if (event.key === "Tab") {
+        const edge = event.shiftKey ? first : last;
+        if (document.activeElement === edge) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [open, onClose]);
+
   if (!open) {
     return null;
   }
 
   return (
     <div className="fixed inset-0 z-[85] bg-[rgba(5,11,20,0.86)] backdrop-blur-sm">
-      <div className="absolute right-4 top-4 w-[min(90vw,380px)] rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-xl">
+      <div
+        ref={panelRef}
+        className="absolute right-4 top-4 w-[min(90vw,380px)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-xl"
+      >
         <div className="mb-5 flex justify-end">
           <IconButton
             aria-label={t("accessibility.closeMenu")}

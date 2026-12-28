@@ -1,7 +1,8 @@
-import { GitBranch, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { navigation, type SectionId } from "../../data/navigation";
+import { GitHubIcon } from "../icons/BrandIcons";
 import { IconButton } from "../common/IconButton";
 import { Container } from "../common/Container";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
@@ -25,16 +26,18 @@ export const Header = ({ activeSection }: HeaderProps) => {
             className="font-mono text-sm tracking-[0.2em] text-[var(--color-text)]"
           >
             <img
-              src="images/cloud-home.svg"
-              alt="Home"
+              src="/images/cloud-home.svg"
+              alt={t("navigation.home")}
               className="h-8 w-8 object-contain sm:h-9 sm:w-9 lg:h-10 lg:w-10"
               loading="eager"
               decoding="async"
             />
-            {/* {t("navigation.brand")} */}
           </a>
           <div className="hidden items-center gap-6 xl:flex">
-            <nav className="flex items-center gap-2" aria-label="primary">
+            <nav
+              className="flex items-center gap-2"
+              aria-label={t("accessibility.primaryNavigation")}
+            >
               {navigation.map((item) => (
                 <a
                   key={item.id}
@@ -42,7 +45,7 @@ export const Header = ({ activeSection }: HeaderProps) => {
                   aria-current={
                     activeSection === item.id ? "location" : undefined
                   }
-                  className="rounded-full px-3 py-2 text-sm text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] aria-[current=location]:bg-[var(--color-surface-strong)] aria-[current=location]:text-[var(--color-text)]"
+                  className="rounded-lg px-3 py-2 text-sm text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] aria-[current=location]:bg-[var(--color-surface-strong)] aria-[current=location]:text-[var(--color-text)]"
                 >
                   {t(item.labelKey)}
                 </a>
@@ -56,7 +59,7 @@ export const Header = ({ activeSection }: HeaderProps) => {
               className="social-link"
               aria-label={t("accessibility.github")}
             >
-              <GitBranch size={18} />
+              <GitHubIcon className="h-[18px] w-[18px]" />
             </a>
           </div>
           <div className="flex items-center gap-2 xl:hidden">

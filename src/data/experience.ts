@@ -4,6 +4,8 @@ export interface ExperienceItem {
   titleKey: string;
   dateKey: string;
   descriptionKey: string;
+  /** Role held in parallel with the main career path. */
+  parallel?: boolean;
   tags?: string[];
 }
 
@@ -14,6 +16,7 @@ export const experienceItems: ExperienceItem[] = [
     titleKey: "experience.items.lecturer.title",
     dateKey: "experience.items.lecturer.dates",
     descriptionKey: "experience.items.lecturer.description",
+    parallel: true,
     tags: [
       "Generative AI",
       "Network Infrastructure Management",

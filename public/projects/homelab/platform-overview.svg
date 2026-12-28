@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1020" viewBox="0 0 800 1020" role="img" aria-labelledby="title desc">
+  <title id="title">HomeLab — Cloud Native Software Delivery Platform</title>
+  <desc id="desc">Przepływ wydań: GitHub, Jenkins, GHCR, GitOps, Argo CD. Host zarządzający i host obliczeniowy z izolowanym CI i Kubernetes. Niezależne środowisko produkcyjne oraz kopie zapasowe. Schemat logiczny, nie deklaracja wysokiej dostępności.</desc>
+  <g font-family="Arial, Helvetica, sans-serif">
+  <rect x="0" y="0" width="800" height="1020" rx="14" fill="#0e0e0e" stroke="none" stroke-width="1.5"/>
+  <rect x="20" y="18" width="760" height="984" rx="14" fill="#101010" stroke="#303030" stroke-width="1"/>
+  <text x="33" y="52" font-size="20" font-weight="650" fill="#eef0f3" text-anchor="start">HomeLab</text>
+  <text x="33" y="84" font-size="15" font-weight="400" fill="#d4d7dc" text-anchor="start">Cloud Native Software Delivery Platform</text>
+  <rect x="37" y="104" width="726" height="150" rx="17" fill="#121416" stroke="#535b65" stroke-width="2"/>
+  <text x="57" y="136" font-size="19" font-weight="700" fill="#eef0f3" text-anchor="start">01 — SOFTWARE DELIVERY FLOW</text>
+  <rect x="51" y="158" width="132" height="72" rx="9" fill="#1d2328" stroke="#405565" stroke-width="2"/>
+  <text x="117" y="201" font-size="18" font-weight="650" fill="#f0f2f5" text-anchor="middle">GitHub</text>
+  <path d="M185 194 h7 m-5 -6 6 6 -6 6" fill="none" stroke="#8b96a3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="193" y="158" width="132" height="72" rx="9" fill="#1d2328" stroke="#405565" stroke-width="2"/>
+  <text x="259" y="201" font-size="18" font-weight="650" fill="#f0f2f5" text-anchor="middle">Jenkins</text>
+  <path d="M327 194 h7 m-5 -6 6 6 -6 6" fill="none" stroke="#8b96a3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="335" y="158" width="132" height="72" rx="9" fill="#1d2328" stroke="#405565" stroke-width="2"/>
+  <text x="401" y="201" font-size="18" font-weight="650" fill="#f0f2f5" text-anchor="middle">GHCR</text>
+  <path d="M469 194 h7 m-5 -6 6 6 -6 6" fill="none" stroke="#8b96a3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="477" y="158" width="132" height="72" rx="9" fill="#1d2328" stroke="#405565" stroke-width="2"/>
+  <text x="543" y="201" font-size="18" font-weight="650" fill="#f0f2f5" text-anchor="middle">GitOps</text>
+  <path d="M611 194 h7 m-5 -6 6 6 -6 6" fill="none" stroke="#8b96a3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="619" y="158" width="132" height="72" rx="9" fill="#1d2328" stroke="#405565" stroke-width="2"/>
+  <text x="685" y="201" font-size="18" font-weight="650" fill="#f0f2f5" text-anchor="middle">Argo CD</text>
+  <text x="39" y="294" font-size="19" font-weight="700" fill="#eef0f3" text-anchor="start">02 — INFRASTRUKTURA DOMOWA</text>
+  <rect x="37" y="316" width="233" height="515" rx="17" fill="#15191d" stroke="#64839e" stroke-width="2"/>
+  <text x="57" y="349" font-size="18" font-weight="700" fill="#7193b4" text-anchor="start">HOST 01</text>
+  <text x="57" y="384" font-size="28" font-weight="700" fill="#eef0f3" text-anchor="start">Management</text>
+  <rect x="51" y="407" width="205" height="68" rx="9" fill="#1e252e" stroke="none" stroke-width="1.5"/>
+  <text x="63" y="434" font-size="18" font-weight="650" fill="#eef0f3" text-anchor="start">Jenkins Controller</text>
+  <text x="63" y="458" font-size="16" font-weight="400" fill="#b5bbc4" text-anchor="start">Orkiestracja CI</text>
+  <rect x="51" y="487" width="205" height="68" rx="9" fill="#1e252e" stroke="none" stroke-width="1.5"/>
+  <text x="63" y="514" font-size="18" font-weight="650" fill="#eef0f3" text-anchor="start">Terraform</text>
+  <text x="63" y="538" font-size="16" font-weight="400" fill="#b5bbc4" text-anchor="start">Provisioning</text>
+  <rect x="51" y="567" width="205" height="68" rx="9" fill="#1e252e" stroke="none" stroke-width="1.5"/>
+  <text x="63" y="594" font-size="18" font-weight="650" fill="#eef0f3" text-anchor="start">Ansible</text>
+  <text x="63" y="618" font-size="16" font-weight="400" fill="#b5bbc4" text-anchor="start">Konfiguracja</text>
+  <rect x="51" y="647" width="205" height="68" rx="9" fill="#1e252e" stroke="none" stroke-width="1.5"/>
+  <text x="63" y="674" font-size="18" font-weight="650" fill="#eef0f3" text-anchor="start">Observability</text>
+  <text x="63" y="698" font-size="16" font-weight="400" fill="#b5bbc4" text-anchor="start">Monitoring</text>
+  <rect x="51" y="727" width="205" height="68" rx="9" fill="#1e252e" stroke="none" stroke-width="1.5"/>
+  <text x="63" y="754" font-size="18" font-weight="650" fill="#eef0f3" text-anchor="start">Tailscale / SSH</text>
+  <text x="63" y="778" font-size="16" font-weight="400" fill="#b5bbc4" text-anchor="start">Dostęp</text>
+  <rect x="290" y="316" width="473" height="515" rx="17" fill="#101918" stroke="#298779" stroke-width="2"/>
+  <text x="310" y="349" font-size="18" font-weight="700" fill="#39998c" text-anchor="start">HOST 02</text>
+  <text x="310" y="384" font-size="28" font-weight="700" fill="#eef0f3" text-anchor="start">Compute / Proxmox</text>
+  <rect x="309" y="407" width="436" height="82" rx="11" fill="#132923" stroke="none" stroke-width="1.5"/>
+  <text x="329" y="439" font-size="22" font-weight="650" fill="#eef0f3" text-anchor="start">Izolowany CI Runner</text>
+  <text x="329" y="466" font-size="17" font-weight="400" fill="#eef0f3" text-anchor="start">Jenkins Agent · BuildKit · Testy · Security</text>
+  <rect x="309" y="508" width="436" height="303" rx="15" fill="#141d25" stroke="#6b879f" stroke-width="2"/>
+  <text x="329" y="542" font-size="23" font-weight="700" fill="#eef0f3" text-anchor="start">Kubernetes / K3s</text>
+  <rect x="324" y="560" width="130" height="43" rx="6" fill="#1a2939" stroke="none" stroke-width="1.5"/>
+  <text x="389" y="587" font-size="18" font-weight="400" fill="#eef0f3" text-anchor="middle">Argo CD</text>
+  <rect x="463" y="560" width="130" height="43" rx="6" fill="#1a2939" stroke="none" stroke-width="1.5"/>
+  <text x="528" y="587" font-size="18" font-weight="400" fill="#eef0f3" text-anchor="middle">Helm</text>
+  <rect x="602" y="560" width="130" height="43" rx="6" fill="#1a2939" stroke="none" stroke-width="1.5"/>
+  <text x="667" y="587" font-size="18" font-weight="400" fill="#eef0f3" text-anchor="middle">Ingress</text>
+  <rect x="324" y="617" width="130" height="122" rx="7" fill="#15292b" stroke="#27504e" stroke-width="2"/>
+  <text x="389" y="644" font-size="18" font-weight="700" fill="#eef0f3" text-anchor="middle">DEV</text>
+  <text x="389" y="677" font-size="16" font-weight="400" fill="#eef0f3" text-anchor="middle">Caeremoniale</text>
+  <text x="389" y="707" font-size="16" font-weight="400" fill="#eef0f3" text-anchor="middle">Aftory</text>
+  <rect x="463" y="617" width="130" height="122" rx="7" fill="#15292b" stroke="#27504e" stroke-width="2"/>
+  <text x="528" y="644" font-size="18" font-weight="700" fill="#eef0f3" text-anchor="middle">TEST</text>
+  <text x="528" y="677" font-size="16" font-weight="400" fill="#eef0f3" text-anchor="middle">Caeremoniale</text>
+  <text x="528" y="707" font-size="16" font-weight="400" fill="#eef0f3" text-anchor="middle">Aftory</text>
+  <rect x="602" y="617" width="130" height="122" rx="7" fill="#15292b" stroke="#27504e" stroke-width="2"/>
+  <text x="667" y="644" font-size="18" font-weight="700" fill="#eef0f3" text-anchor="middle">STAGING</text>
+  <text x="667" y="677" font-size="16" font-weight="400" fill="#eef0f3" text-anchor="middle">Caeremoniale</text>
+  <text x="667" y="707" font-size="16" font-weight="400" fill="#eef0f3" text-anchor="middle">Aftory</text>
+  <rect x="324" y="753" width="408" height="41" rx="7" fill="#262739" stroke="none" stroke-width="1.5"/>
+  <text x="528" y="780" font-size="17" font-weight="400" fill="#eef0f3" text-anchor="middle">Storage · Databases · Secrets</text>
+  <text x="39" y="874" font-size="19" font-weight="700" fill="#eef0f3" text-anchor="start">03 — NIEZALEŻNE USŁUGI</text>
+  <rect x="37" y="894" width="354" height="94" rx="12" fill="#121416" stroke="#939eab" stroke-width="2"/>
+  <text x="57" y="931" font-size="21" font-weight="650" fill="#eef0f3" text-anchor="start">External Production</text>
+  <text x="57" y="961" font-size="17" font-weight="400" fill="#eef0f3" text-anchor="start">Kontrolowana promocja wydań</text>
+  <rect x="410" y="894" width="353" height="94" rx="12" fill="#121416" stroke="#939eab" stroke-width="2"/>
+  <text x="430" y="931" font-size="21" font-weight="650" fill="#eef0f3" text-anchor="start">Backup &amp; Recovery</text>
+  <text x="430" y="961" font-size="17" font-weight="400" fill="#eef0f3" text-anchor="start">Niezależne kopie zapasowe</text>
+  </g>
+</svg>

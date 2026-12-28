@@ -1,9 +1,17 @@
+import {
+  aftoryTopology,
+  guestbookTopology,
+  homeLabTopology,
+  networkLabTopology,
+  type ProjectTopology,
+} from "./topologies";
+
 export interface PortfolioProject {
   id: string;
-  // title: string;
   translationKey: string;
   repoUrl: string;
   technologies: string[];
+  topology: ProjectTopology;
   images: {
     src: string;
     altKey: string;
@@ -15,7 +23,6 @@ export interface PortfolioProject {
 export const projects: PortfolioProject[] = [
   {
     id: "azure-terraform-docker-guestbook",
-    // title: "Azure Terraform Docker Guestbook",
     translationKey: "projects.featured",
     repoUrl: "https://github.com/patrykj369/azure-terraform-docker-guestbook",
     technologies: [
@@ -36,6 +43,7 @@ export const projects: PortfolioProject[] = [
       "Checkov",
       "OWASP ZAP",
     ],
+    topology: guestbookTopology,
     images: [
       {
         src: "/projects/guestbook/azure-architecture-overview.webp",
@@ -65,7 +73,6 @@ export const projects: PortfolioProject[] = [
   },
   {
     id: "azure-network-infrastructure-lab",
-    // title: "Azure Network Infrastructure Lab",
     translationKey: "projects.networkLab",
     repoUrl: "https://github.com/patrykj369/zis-azure-terraform",
     technologies: [
@@ -78,6 +85,7 @@ export const projects: PortfolioProject[] = [
       "Wazuh",
       "Git",
     ],
+    topology: networkLabTopology,
     images: [
       {
         src: "/projects/network-lab/project-overview.webp",
@@ -90,6 +98,61 @@ export const projects: PortfolioProject[] = [
         altKey: "projects.gallery.networkLabApplyInfra",
         width: 993,
         height: 529,
+      },
+    ],
+  },
+  {
+    id: "aftory",
+    translationKey: "projects.aftory",
+    repoUrl: "https://github.com/patrykj369/aftory",
+    technologies: [
+      ".NET 10 / ASP.NET Core",
+      "PostgreSQL",
+      "React",
+      "TypeScript",
+      "Docker Compose",
+      "nginx",
+      "OpenID Connect",
+      "Row-Level Security",
+      "SBOM",
+      "Testcontainers",
+    ],
+    topology: aftoryTopology,
+    images: [],
+  },
+  {
+    id: "homelab",
+    translationKey: "projects.homeLab",
+    repoUrl: "https://github.com/patrykj369/homelab",
+    technologies: [
+      "Proxmox VE",
+      "Debian",
+      "Bash",
+      "systemd",
+      "nftables",
+      "SSH",
+      "Restic",
+      "MikroTik",
+    ],
+    topology: homeLabTopology,
+    images: [
+      {
+        src: "/projects/homelab/platform-overview.svg",
+        altKey: "projects.gallery.homeLabOverview",
+        width: 800,
+        height: 1020,
+      },
+      {
+        src: "/projects/homelab/rack-front.svg",
+        altKey: "projects.gallery.homeLabRackFront",
+        width: 640,
+        height: 950,
+      },
+      {
+        src: "/projects/homelab/rack-rear.svg",
+        altKey: "projects.gallery.homeLabRackRear",
+        width: 640,
+        height: 950,
       },
     ],
   },

@@ -11,7 +11,7 @@ export const LanguageSwitcher = () => {
     <div
       role="group"
       aria-label={t("accessibility.languageSelection")}
-      className="flex items-center gap-2"
+      className="flex items-center gap-1"
     >
       {(["pl", "en"] as SupportedLanguage[]).map((code) => (
         <IconButton

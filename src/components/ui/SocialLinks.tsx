@@ -1,6 +1,7 @@
-import { AtSign, GitBranch, MessageCircle, Orbit } from "lucide-react";
+import { AtSign } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { profile } from "../../data/profile";
+import { GitHubIcon, LinkedInIcon, OrcidIcon } from "../icons/BrandIcons";
 import { ExternalLink } from "../common/ExternalLink";
 
 export const SocialLinks = () => {
@@ -14,7 +15,7 @@ export const SocialLinks = () => {
         title={t("accessibility.github")}
         className="social-link"
       >
-        <GitBranch size={18} aria-hidden="true" />
+        <GitHubIcon className="h-[18px] w-[18px]" />
       </ExternalLink>
       <ExternalLink
         href={profile.linkedinUrl}
@@ -22,7 +23,7 @@ export const SocialLinks = () => {
         title={t("accessibility.linkedin")}
         className="social-link"
       >
-        <MessageCircle size={18} aria-hidden="true" />
+        <LinkedInIcon className="h-[18px] w-[18px]" />
       </ExternalLink>
       <ExternalLink
         href={profile.emailUrl}
@@ -38,7 +39,7 @@ export const SocialLinks = () => {
         title={t("accessibility.orcid")}
         className="social-link"
       >
-        <Orbit size={18} aria-hidden="true" />
+        <OrcidIcon className="h-[18px] w-[18px]" />
       </ExternalLink>
     </div>
   );

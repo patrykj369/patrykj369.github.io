@@ -14,7 +14,8 @@
     "linkedin": "LinkedIn",
     "orcid": "ORCID",
     "email": "Mail",
-    "mobileNavigation": "Mobile navigation"
+    "mobileNavigation": "Mobile navigation",
+    "primaryNavigation": "Primary navigation"
   },
   "navigation": {
     "home": "Home",
@@ -24,19 +25,24 @@
     "credentials": "Certifications",
     "projects": "Projects",
     "academic": "Academic",
-    "contact": "Contact",
-    "brand": "PJ | DEVOPS"
+    "contact": "Contact"
   },
   "hero": {
-    "eyebrow": "AZURE • DEVOPS • SYSTEMS",
     "hello": "Hi, I'm",
     "name": "Patryk Jabłoński",
     "headline": "DevOps & Systems Engineer focused on Microsoft Azure.",
-    "roles": ["Engineer", "Academic Lecturer", "PhD Student"],
     "description": "I work with Azure infrastructure, Windows and Linux systems, and deployment automation. I build solutions using Terraform, develop CI/CD pipelines, and help maintain production environments.",
     "featuredProject": "View projects",
     "contactButton": "Contact me",
-    "location": "Nowy Sącz, Poland"
+    "location": "Nowy Sącz, Poland",
+    "pipelineLabel": "Technologies at each stage of delivery",
+    "stations": {
+      "code": "Code and scripts",
+      "build": "Build",
+      "infrastructure": "Infrastructure",
+      "cloud": "Cloud",
+      "observability": "Observability"
+    }
   },
   "intro": {
     "title": "Deploying portfolio",
@@ -130,14 +136,61 @@
       "hideProjectGallery": "Hide gallery"
     },
     "featured": {
-      "title": "Azure Terraform Docker Guestbook (Under development)",
+      "title": "Azure Terraform Docker Guestbook (Under development)",
       "tagline": "A complete CI/CD process for a containerized .NET application deployed to Microsoft Azure.",
       "description": "This project demonstrates the complete process of designing, provisioning, securing, and deploying a cloud application. Infrastructure is created with Terraform, the application runs in Docker, and GitHub Actions handles infrastructure planning and deployment, testing, security scanning, image build, and release to Azure Container Apps."
     },
     "networkLab": {
-      "title": "Azure Network Infrastructure Lab (Under development)",
+      "title": "Azure Network Infrastructure Lab (Under development)",
       "tagline": "A teaching project prepared for Network Infrastructure Management students.",
       "description": "An Infrastructure as Code lab created as a teaching example for Network Infrastructure Management students. The project deploys an Azure Resource Group, a Virtual Network, three network segments, Network Security Groups, Windows Server virtual machines, and an Ubuntu virtual machine prepared for security monitoring with Wazuh. It demonstrates network segmentation, restricted backend access, and repeatable environment provisioning with Terraform."
+    },
+    "aftory": {
+      "title": "Aftory (Under development)",
+      "tagline": "A platform for software vendors that tracks what is really running at their customers after a release.",
+      "description": "My own self-hosted product. It connects information about releases, vulnerabilities and customer installations, and bases the state of each installation on evidence collected from the running environment. A deployment alone is not treated as proof. The backend is built with .NET, the interface with React, and everything runs in containers with a PostgreSQL database."
+    },
+    "homeLab": {
+      "title": "HomeLab (Under development)",
+      "tagline": "A home DevOps platform built in stages on two physical hosts.",
+      "description": "An environment where I practise the full path from commit to deployment. Two hosts are already running: Debian for management and Proxmox VE for workloads, with basic hardening, disk monitoring, alerts and configuration backups. The next stages are Infrastructure as Code, Jenkins, K3s and GitOps with Argo CD. Architecture decisions and procedures are documented in the repository."
+    },
+    "topology": {
+      "label": "Interactive resource map: {{name}}",
+      "hint": "Select an element on the map to see its role.",
+      "plannedHint": "Dimmed elements are only planned.",
+      "resources": {
+        "identity": "An identity managed by Azure that lets resources authenticate without passwords in code.",
+        "vault": "Stores application secrets outside the code and the container image.",
+        "registry": "Receives the Docker image built in GitHub Actions.",
+        "dns": "A private DNS zone that resolves the database name to an address inside the network.",
+        "sqlServer": "The database server, reached by the application through a Private Endpoint.",
+        "database": "The database where the application keeps guestbook entries.",
+        "endpoint": "A private address of the SQL server inside the virtual network.",
+        "logs": "The workspace that collects logs from the environment.",
+        "app": "A .NET application running in a container, in an environment connected to the virtual network.",
+        "nsg": "Traffic rules that decide what may enter this network segment.",
+        "nsgBackend": "Rules that restrict access to the backend tier.",
+        "vmWazuh": "An Ubuntu machine prepared for security monitoring with Wazuh.",
+        "vmFrontend": "A Windows Server machine in the segment reachable from outside.",
+        "vmBackend": "A Windows Server machine without a public IP address, isolated in its own segment.",
+        "publicIp": "A public address used to connect to the machine.",
+        "aftoryPipeline": "The vendor's pipeline, which registers a release, its SBOM and deployment events.",
+        "aftoryWeb": "A single entry point to the React interface and the API.",
+        "aftoryApi": "The ASP.NET Core heart of the platform: releases, vulnerabilities, installations and evidence assessment.",
+        "aftoryWorker": "A background process that runs jobs from a queue kept in the database.",
+        "aftoryDatabase": "The database, with organizations isolated at row level.",
+        "aftoryDocuments": "A volume for raw documents, including SBOM files.",
+        "aftoryCollector": "An optional .NET library inside the customer's application. It reports which assemblies are really loaded.",
+        "labManagement": "The management host with Debian 13: SSH, nftables, security updates and alerts.",
+        "labRestic": "Encrypted configuration backups of the management host, with retention and a restore test.",
+        "labJenkins": "Planned: a CI controller that delegates builds to isolated agents.",
+        "labCompute": "The compute host with Proxmox VE, intended for virtual machines and application environments.",
+        "labKubernetes": "Planned: a Kubernetes cluster for development and test environments.",
+        "labArgo": "Planned: GitOps deployments synchronized with the repository.",
+        "labSwitch": "The switch that connects both hosts to the rest of the wired network.",
+        "labRouter": "Planned: a new router, network segmentation and remote access through a VPN."
+      }
     },
     "gallery": {
       "architecture": "Azure architecture overview and infrastructure layers",
@@ -145,7 +198,10 @@
       "application": "Guestbook application interface",
       "terraform": "Terraform modules architecture diagram",
       "networkLabOverview": "Azure Network Infrastructure Lab architecture overview",
-      "networkLabApplyInfra": "Infrastructure deployment view for Azure Network Infrastructure Lab"
+      "networkLabApplyInfra": "Infrastructure deployment view for Azure Network Infrastructure Lab",
+      "homeLabOverview": "Target architecture of the HomeLab platform",
+      "homeLabRackFront": "HomeLab rack plan, front view",
+      "homeLabRackRear": "HomeLab rack plan, rear view"
     }
   },
   "academic": {

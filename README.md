@@ -15,7 +15,7 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - Full PL/EN localization with i18next and URL language sharing (`?lang=pl` / `?lang=en`)
 - Language persistence in localStorage (`portfolio.language`)
 - Semantic one-page architecture with accessible section navigation
-- Hero section with technologies orbit around profile image
+- Hero scene with an isometric delivery pipeline that groups technologies by stage
 - Data-driven sections for expertise, experience, project case study, and academic profile
 - Accessible project gallery modal with keyboard support
 - Motion animations with reduced-motion handling

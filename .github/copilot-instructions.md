@@ -471,9 +471,11 @@ Wymagania obowiązujące przy kolejnych zmianach:
 15. Marka w nagłówku to `PJ / AZURE DEVOPS`.
 16. Etykieta hero to `AZURE CLOUD • DEVOPS • SYSTEMS`.
 17. Sekcja projektów ma nazywać się `Projekty` oraz `Projects`.
-18. Portfolio zawiera dwa projekty:
+18. Portfolio zawiera cztery projekty:
     - `Azure Terraform Docker Guestbook`,
-    - `Azure Network Infrastructure Lab` z repozytorium `https://github.com/patrykj369/zis-azure-terraform`.
+    - `Azure Network Infrastructure Lab` z repozytorium `https://github.com/patrykj369/zis-azure-terraform`,
+    - `Aftory` z repozytorium `https://github.com/patrykj369/aftory`,
+    - `HomeLab` z repozytorium `https://github.com/patrykj369/homelab`.
 19. Drugi projekt jest projektem dydaktycznym przygotowanym dla studentów zarządzania infrastrukturą sieciową.
 20. Galeria projektu Guestbook jest domyślnie ukryta i rozwija cztery małe kafelki.
 21. Powiększenie obrazu działa w dostępnym modalu zajmującym niemal cały ekran.
@@ -497,6 +499,18 @@ Wymagania obowiązujące przy kolejnych zmianach:
 39. Wszystkie CTA i przyciski ikonowe otrzymują spójne animacje hover, focus i active.
 40. Przyciski `PL` i `EN` używają standardowego kursora pointer.
 41. Nie inicjalizuj projektu od początku.
+
+### Kierunek wizualny: izometryczna infrastruktura
+
+Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią.
+
+1. Wspólnym językiem strony jest rzut izometryczny 2:1. Projekcja i trasy znajdują się w `src/lib/iso.ts`, a bryły SVG w `src/components/scene/IsoShapes.tsx`.
+2. Tło hero i kontaktu rysuje `InfrastructureCanvas` (Canvas 2D bez bibliotek). Scena zatrzymuje się poza viewportem, w ukrytej karcie i przy reduced motion.
+3. Hero pokazuje drogę zmiany do produkcji: fotografia, a za nią pięć stacji (kod, budowanie, infrastruktura, chmura, obserwowalność) z dziesięcioma technologiami. Rysuje ją `HeroPipeline`, a dane i układy dla szerokich i wąskich ekranów są w `src/components/hero/pipeline.ts`. Trasa biegnie ulicami siatki tła, dlatego współrzędne stacji są wielokrotnościami czterech. Paczka na trasie jest ilustracją i nie udaje stanu na żywo. Modele stacji w `StationModel` pokazują, czym zajmuje się dany etap. W spoczynku hero nie może obciążać głównego wątku: paczka i stacje używają Web Animations (tylko `transform` i `opacity`), a pole bloków rysuje się tylko podczas budowania i interakcji, odświeżając jedynie zmieniony fragment. Reguły dotyczące `HeroTechnologyOrbit` i orbit nie obowiązują.
+4. Każdy projekt ma interaktywną mapę zasobów generowaną z `src/data/topologies.ts`. Opisy zasobów są w tłumaczeniach. Mapa pokazuje architekturę i nie udaje monitoringu na żywo. Elementy niewdrożone mają w danych `planned: true`, są przygaszone i opisane jako planowane.
+5. Oś doświadczenia wygląda jak graf commitów. Rola równoległa ma w danych `parallel: true`.
+6. Nagłówki używają klasy `display` (Archivo), tekst używa Inter. Nie dodawaj numerów sekcji ani rozstrzelonych etykiet nad nagłówkami.
+7. Kolory pozostają bez zmian: granat jako tło, azure jako akcja, cyan jako akcent.
 
 ## Styl redakcyjny
 

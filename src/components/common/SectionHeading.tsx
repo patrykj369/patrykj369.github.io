@@ -1,31 +1,15 @@
-import type { ReactNode } from "react";
-
 interface SectionHeadingProps {
   title: string;
   subtitle: string;
-  eyebrow?: ReactNode;
-  subtitleClassName?: string;
 }
 
-export const SectionHeading = ({
-  title,
-  subtitle,
-  eyebrow,
-  subtitleClassName,
-}: SectionHeadingProps) => {
+export const SectionHeading = ({ title, subtitle }: SectionHeadingProps) => {
   return (
-    <div className="mb-8 md:mb-12">
-      {eyebrow ? (
-        <div className="mb-3 font-mono text-xs uppercase tracking-[0.24em] text-[var(--color-cyan)]">
-          {eyebrow}
-        </div>
-      ) : null}
-      <h2 className="text-pretty text-3xl font-semibold text-[var(--color-text)] md:text-4xl">
+    <div className="mb-10 md:mb-14">
+      <h2 className="display text-[clamp(2.1rem,4.6vw,3.75rem)] text-[var(--color-text)]">
         {title}
       </h2>
-      <p
-        className={`mt-4 max-w-3xl text-base text-[var(--color-text-muted)] md:text-lg ${subtitleClassName ?? ""}`}
-      >
+      <p className="mt-5 max-w-3xl text-pretty text-base text-[var(--color-text-muted)] md:text-lg">
         {subtitle}
       </p>
     </div>

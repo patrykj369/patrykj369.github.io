@@ -2,6 +2,7 @@ import { FileText, Menu } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { navigation, type SectionId } from "../../data/navigation";
+import { profile } from "../../data/profile";
 import { IconButton } from "../common/IconButton";
 import { InteractiveButton } from "../common/InteractiveButton";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
@@ -21,12 +22,7 @@ export const Header = ({ activeSection, onOpenCv }: HeaderProps) => {
     <>
       <header className="site-header">
         <a href="#home" className="site-header__home">
-          <img
-            src="/images/cloud-home.svg"
-            alt={t("navigation.home")}
-            width={36}
-            height={36}
-          />
+          {profile.name}
         </a>
         <nav
           className="site-header__nav"
@@ -46,7 +42,7 @@ export const Header = ({ activeSection, onOpenCv }: HeaderProps) => {
           <InteractiveButton
             onClick={onOpenCv}
             aria-haspopup="dialog"
-            className="px-4"
+            className="site-header__cv px-4"
           >
             <FileText size={16} aria-hidden="true" />
             {t("cv.open")}
@@ -62,7 +58,12 @@ export const Header = ({ activeSection, onOpenCv }: HeaderProps) => {
           </IconButton>
         </div>
       </header>
-      <MobileMenu activeSection={activeSection} open={open} onClose={close} />
+      <MobileMenu
+        activeSection={activeSection}
+        open={open}
+        onClose={close}
+        onOpenCv={onOpenCv}
+      />
     </>
   );
 };

@@ -6,15 +6,10 @@ import {
   within,
 } from "@testing-library/react";
 import App from "./App";
-import { courseCategories } from "./data/credentials";
-import { expertiseCategories } from "./data/expertise";
 import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
 import plTranslations from "./i18n/locales/pl.json";
-import { fit, flight, matrixOf, project, unproject } from "./schematic/camera";
-import { initialSelection, poseOf, type StepId } from "./schematic/steps";
-import { buildWorld } from "./schematic/world";
 
 const collectLeafPaths = (
   value: unknown,
@@ -435,12 +430,11 @@ describe("Portfolio app", () => {
     });
   });
 
-  it("links only existing resources on the architecture maps", () => {
+  it("starts every parts list with an existing part", () => {
     projects.forEach(({ topology }) => {
       const ids = topology.resources.map(({ id }) => id);
 
       expect(ids).toContain(topology.initialResource);
-      topology.links.flat().forEach((id) => expect(ids).toContain(id));
     });
   });
 
@@ -456,7 +450,7 @@ describe("Portfolio app", () => {
     expect(screen.getByText(/Magazyn sekretów aplikacji/)).toBeInTheDocument();
   });
 
-  it("marks planned parts in words, not only with a dashed line", () => {
+  it("marks planned parts in words", () => {
     render(<App />);
 
     const planned = projects
@@ -525,8 +519,8 @@ describe("Portfolio app", () => {
     expect(screen.queryByText("Ta strona")).not.toBeInTheDocument();
     expect(await screen.findByText("Ta strona")).toBeInTheDocument();
     expect(
-      screen.getAllByText("Od wypchnięcia zmian do produkcji: 2 min 23 s"),
-    ).toHaveLength(2);
+      screen.getByText("Od wypchnięcia zmian do produkcji: 2 min 23 s"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/24 s/)).toBeInTheDocument();
   });
 
@@ -541,68 +535,29 @@ describe("Portfolio app", () => {
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
     expect(menuButton).toHaveFocus();
   });
-});
 
-describe("Technical drawing", () => {
-  const world = buildWorld(i18n.t, new Date("2026-12-28"));
-  const frame = { left: 100, top: 50, right: 900, bottom: 650 };
+  it("descends into the clouds with the scroll", () => {
+    const { container } = render(<App />);
+    const root = document.documentElement;
+    expect(root.dataset.tone).toBe("sky");
 
-  it("returns to the same ground point after a projection", () => {
-    const camera = fit(world.bounds.guestbook, 34, 36, frame);
-    const [px, py] = project(matrixOf(camera), 12, 30);
-    const [x, y] = unproject(camera, px, py);
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(window.innerHeight);
+    vi.spyOn(
+      document.getElementById("contact") as HTMLElement,
+      "getBoundingClientRect",
+    ).mockReturnValue({ top: 9000 } as DOMRect);
+    fireEvent.scroll(window);
 
-    expect(x).toBeCloseTo(12);
-    expect(y).toBeCloseTo(30);
+    expect(root.dataset.tone).toBe("mist");
+    expect(root.style.getPropertyValue("--dive")).toBe("1.0000");
+    // Without WebGL the picture of the sky stays in place of the drawing.
+    expect(container.querySelector(".sky canvas")).toHaveAttribute("hidden");
+    vi.restoreAllMocks();
   });
 
-  it("starts and ends a flight exactly at its cameras", () => {
-    const from = fit(world.bounds.guestbook, 34, 36, frame);
-    const to = fit(world.bounds.homelab, -34, 30, frame);
-    const path = flight(from, to, 1000);
+  it("shows every project under a different light", () => {
+    const hours = projects.map(({ hour }) => hour);
 
-    expect(path.at(0)).toEqual(from);
-    expect(path.at(1)).toEqual(to);
-    // It climbs on the way, so the whole drawing comes into view.
-    expect(path.at(0.5).scale).toBeLessThan(from.scale);
-    expect(path.at(0.001).scale).toBeCloseTo(from.scale, 0);
-    expect(path.at(0.999).x).toBeCloseTo(to.x, 0);
-  });
-
-  it("has a camera for every step on the page", () => {
-    render(<App />);
-    const steps = [...document.querySelectorAll<HTMLElement>("[data-step]")];
-
-    expect(steps).toHaveLength(21);
-    steps.forEach(({ dataset }) => {
-      const { camera } = poseOf(dataset.step as StepId, {
-        world,
-        frame,
-        selection: initialSelection,
-      });
-      Object.values(camera).forEach((value) =>
-        expect(Number.isFinite(value)).toBe(true),
-      );
-    });
-  });
-
-  it("marks only existing, deployed parts as evidence of skills", () => {
-    expertiseCategories
-      .flatMap(({ evidence }) => evidence)
-      .forEach((id) => {
-        const solid = world.solids.find((candidate) => candidate.id === id);
-        expect(solid).toBeDefined();
-        expect(solid?.planned).toBeFalsy();
-      });
-  });
-
-  it("draws one plate for every course", () => {
-    const plates = world.solids
-      .filter(({ group }) => group === "courses")
-      .flatMap((solid) => solid.plates);
-
-    expect(plates).toHaveLength(
-      courseCategories.flatMap(({ courses }) => courses).length,
-    );
+    expect(new Set(hours).size).toBe(projects.length);
   });
 });

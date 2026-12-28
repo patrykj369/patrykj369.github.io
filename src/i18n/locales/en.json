@@ -154,7 +154,6 @@
     },
     "topology": {
       "label": "Parts of the drawing: {{name}}",
-      "plannedHint": "Dimmed elements are only planned.",
       "resources": {
         "identity": "An identity managed by Azure that lets resources authenticate without passwords in code.",
         "vault": "Stores application secrets outside the code and the container image.",
@@ -268,12 +267,6 @@
   "footer": {
     "copyright": "© 2026 Patryk Jabłoński",
     "backToTop": "Back to top"
-  },
-  "schematic": {
-    "label": "Technical drawing of projects, experience and courses",
-    "hint": "Scroll to enter the drawing",
-    "evidence": "The drawing marks the parts of my projects related to these technologies.",
-    "today": "today"
   },
   "deployment": {
     "title": "This page",

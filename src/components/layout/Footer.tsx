@@ -4,7 +4,7 @@ import { SocialLinks } from "../ui/SocialLinks";
 export const Footer = () => {
   const { t } = useTranslation();
   return (
-    <footer className="site-footer">
+    <footer className="site-footer on-sky">
       <p>{t("footer.copyright")}</p>
       <SocialLinks />
       <a href="#home" className="text-link">

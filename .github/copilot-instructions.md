@@ -500,20 +500,19 @@ Wymagania obowiązujące przy kolejnych zmianach:
 40. Przyciski `PL` i `EN` używają standardowego kursora pointer.
 41. Nie inicjalizuj projektu od początku.
 
-### Kierunek wizualny: żywy schemat techniczny
+### Kierunek wizualny: ponad chmurami
 
-Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią, w tym reguły hero, `PortfolioPreloader`, `SectionReveal`, kart oraz wymaganie Motion for React.
+Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią, w tym reguły hero, orbit, `PortfolioPreloader`, `SectionReveal`, kart, zakaz canvasu oraz wymaganie Motion for React.
 
-1. Cała strona to jeden rysunek techniczny. Przewijanie prowadzi kamerę: plan z góry, projekty, pojedyncze usługi, kompetencje, oś czasu, kursy i powrót do planu.
-2. Rysunek jest w `src/schematic`: `world.ts` buduje go z tych samych danych co tekst, `camera.ts` liczy rzut i przeloty, `render.ts` rysuje (Canvas 2D bez bibliotek), `steps.ts` opisuje widok każdego kroku, a `engine.ts` łączy kamerę z przewijaniem.
-3. W spoczynku nie rysuje się żadna klatka. Nie dodawaj animacji w pętli.
-4. Każda treść jest w HTML. Rysunek ma `aria-hidden` i nie niesie informacji, której nie ma w tekście.
-5. Nagłówek z nazwiskiem jest prawdziwym `h1` ułożonym na ziemi rysunku.
-6. Elementy projektu mają numery wspólne dla rysunku i listy. Elementy planowane mają linię przerywaną i podpis.
-7. Kompetencje zaznaczają na schemacie tylko wdrożone elementy projektów, lista jest w `evidence` w `src/data/expertise.ts`.
+1. Strona to jeden dzień nad chmurami: start nad morzem chmur, zejście w chmury przy przewijaniu, projekty od świtu do zmierzchu i kontakt pod nocnym niebem.
+2. Niebo jest w `src/sky`: `shader.ts` rysuje chmury (WebGL bez bibliotek), `palettes.ts` opisuje światło każdej pory dnia. `SkyStage` łączy je z przewijaniem.
+3. Niebo rysuje się tylko wtedy, gdy je widać, najwyżej 30 razy na sekundę. Na wolnym komputerze najpierw maleje rozdzielczość, potem zostaje nieruchomy obraz. Nie dodawaj innych animacji w pętli.
+4. Obrazy w `public/images/sky` pochodzą z tego samego shadera. Każdy projekt ma inną porę dnia (`hour` w `src/data/projects.ts`).
+5. Każda treść jest w HTML. Niebo ma `aria-hidden` i nie niesie informacji.
+6. Tekst na mgle jest granatowy, tekst na niebie biały (`.on-sky`). Zachowaj kontrast AA także nad jasnymi chmurami.
+7. Jedna rodzina pisma: Hanken Grotesk, duże nagłówki w cienkiej odmianie. Bez kafelków, poświat, siatek w tle, udawanego terminala i ekranu ładowania.
 8. Dane o wdrożeniu pochodzą z GitHub Actions (`useDeployment`). Gdy GitHub nie odpowiada, nie pokazuj nic. Nie wpisuj wartości na stałe.
-9. Poniżej 1024 px szerokości strona jest pionową trasą z osobnym widokiem w każdym kroku. Przy reduced motion kamera przeskakuje bez przelotu.
-10. Jeden kolor akcentu (`--accent`), jedna rodzina pisma (Archivo, rolę ustala szerokość). Bez kafelków, poświat, udawanego terminala i ekranu ładowania.
+9. Przy reduced motion chmury stoją, a zejście jest zwykłym przenikaniem.
 
 ## Styl redakcyjny
 

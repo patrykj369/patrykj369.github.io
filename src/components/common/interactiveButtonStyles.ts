@@ -3,14 +3,14 @@ import clsx from "clsx";
 export type InteractiveButtonVariant = "primary" | "secondary" | "icon";
 
 const baseClassName =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[3px] border px-5 py-2.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--paper)] active:scale-[0.98]";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-6 py-2.5 text-base font-semibold transition-[transform,background-color,border-color,color] duration-200 ease-out active:scale-[0.98]";
 
 const variantClassNames: Record<InteractiveButtonVariant, string> = {
   primary:
-    "border-[var(--accent)] bg-[var(--accent)] text-[#04101f] hover:border-[#8cc2ff] hover:bg-[#8cc2ff]",
+    "border-transparent bg-[var(--strong)] text-[var(--on-strong)] hover:bg-[var(--strong-hover)]",
   secondary:
-    "border-[var(--line-strong)] bg-[var(--paper)] text-[var(--text)] hover:border-[var(--accent)]",
-  icon: "min-w-11 border-transparent bg-transparent px-3 text-[var(--muted)] hover:text-[var(--text)]",
+    "border-[var(--line-strong)] bg-[var(--soft)] text-[var(--text)] hover:border-[var(--text)]",
+  icon: "min-w-11 border-transparent bg-transparent px-3 text-[var(--text)] hover:bg-[var(--soft)]",
 };
 
 export const getInteractiveButtonClasses = ({

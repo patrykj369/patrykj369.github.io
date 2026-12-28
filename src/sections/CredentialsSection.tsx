@@ -1,13 +1,11 @@
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "../components/common/ExternalLink";
-import { Step } from "../components/schematic/Step";
 import {
   certifications,
   courseCategories,
   type CredentialItem,
 } from "../data/credentials";
-import { useSchematic } from "../schematic/context";
 
 const CredentialRow = ({
   item,
@@ -40,56 +38,53 @@ const CredentialRow = ({
 
 export const CredentialsSection = () => {
   const { t } = useTranslation();
-  const { setCourse } = useSchematic();
 
   return (
-    <section id="credentials">
-      <Step step="credentials">
-        <h2 className="title">{t("credentials.title")}</h2>
+    <section id="credentials" className="wrap block">
+      <div className="section-head">
+        <h2 className="heading">{t("credentials.title")}</h2>
         <p className="lead">{t("credentials.subtitle")}</p>
-
-        <h3 className="subtitle">{t("credentials.certificationsTitle")}</h3>
-        <ul>
-          {certifications.map((item) => (
-            <li key={item.id}>
-              <CredentialRow
-                item={item}
-                labelKey="credentials.certificationLinkLabel"
-              />
-            </li>
+      </div>
+      <div className="columns">
+        <div>
+          <h3 className="subtitle">{t("credentials.certificationsTitle")}</h3>
+          <ul>
+            {certifications.map((item) => (
+              <li key={item.id}>
+                <CredentialRow
+                  item={item}
+                  labelKey="credentials.certificationLinkLabel"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="subtitle">{t("credentials.courses.title")}</h3>
+          {courseCategories.map((category) => (
+            <details key={category.id} className="courses">
+              <summary>
+                <span>{t(category.titleKey)}</span>
+                <small>
+                  {t("credentials.courses.itemsCount", {
+                    count: category.courses.length,
+                  })}
+                </small>
+              </summary>
+              <ul>
+                {category.courses.map((item) => (
+                  <li key={item.id}>
+                    <CredentialRow
+                      item={item}
+                      labelKey="credentials.courseLinkLabel"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </details>
           ))}
-        </ul>
-
-        <h3 className="subtitle">{t("credentials.courses.title")}</h3>
-        {courseCategories.map((category) => (
-          <details key={category.id} className="courses">
-            <summary>
-              <span>{t(category.titleKey)}</span>
-              <small>
-                {t("credentials.courses.itemsCount", {
-                  count: category.courses.length,
-                })}
-              </small>
-            </summary>
-            <ul>
-              {category.courses.map((item) => (
-                <li
-                  key={item.id}
-                  onPointerEnter={() => setCourse(item.id)}
-                  onPointerLeave={() => setCourse(null)}
-                  onFocus={() => setCourse(item.id)}
-                  onBlur={() => setCourse(null)}
-                >
-                  <CredentialRow
-                    item={item}
-                    labelKey="credentials.courseLinkLabel"
-                  />
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
-      </Step>
+        </div>
+      </div>
     </section>
   );
 };

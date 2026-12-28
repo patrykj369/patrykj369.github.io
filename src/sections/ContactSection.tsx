@@ -2,7 +2,6 @@ import { AtSign } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { InteractiveLink } from "../components/common/InteractiveButton";
 import { LinkedInIcon } from "../components/icons/BrandIcons";
-import { Step } from "../components/schematic/Step";
 import { DeploymentStatus } from "../components/ui/DeploymentStatus";
 import { profile } from "../data/profile";
 import type { Deployment } from "../hooks/useDeployment";
@@ -15,11 +14,11 @@ export const ContactSection = ({ deployment }: ContactSectionProps) => {
   const { t } = useTranslation();
 
   return (
-    <section id="contact">
-      <Step step="contact" className="contact">
-        <h2 className="title">{t("contact.title")}</h2>
+    <section id="contact" className="contact on-sky">
+      <div className="contact__view wrap">
+        <h2 className="statement">{t("contact.title")}</h2>
         <p className="lead">{t("contact.description")}</p>
-        <div className="button-row mt-5">
+        <div className="button-row">
           <InteractiveLink
             href={profile.linkedinUrl}
             target="_blank"
@@ -40,7 +39,7 @@ export const ContactSection = ({ deployment }: ContactSectionProps) => {
             <DeploymentStatus deployment={deployment} detailed />
           </div>
         ) : null}
-      </Step>
+      </div>
     </section>
   );
 };

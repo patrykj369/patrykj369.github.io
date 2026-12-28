@@ -19,9 +19,7 @@ export const IconButton = ({
         variant: "icon",
         className: [
           "h-11 min-w-11 px-3 text-sm font-medium",
-          active
-            ? "text-[var(--text)] underline decoration-2 underline-offset-8 decoration-[var(--accent)]"
-            : "",
+          active ? "underline decoration-2 underline-offset-8" : "",
           className,
         ].join(" "),
       })}

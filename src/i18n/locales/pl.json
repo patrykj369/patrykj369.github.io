@@ -154,7 +154,6 @@
     },
     "topology": {
       "label": "Elementy schematu: {{name}}",
-      "plannedHint": "Przygaszone elementy są dopiero planowane.",
       "resources": {
         "identity": "Tożsamość zarządzana przez Azure, dzięki której zasoby uwierzytelniają się bez haseł w kodzie.",
         "vault": "Magazyn sekretów aplikacji, trzymanych poza kodem i obrazem kontenera.",
@@ -268,12 +267,6 @@
   "footer": {
     "copyright": "© 2026 Patryk Jabłoński",
     "backToTop": "Wróć na górę"
-  },
-  "schematic": {
-    "label": "Schemat techniczny projektów, doświadczenia i kursów",
-    "hint": "Przewijaj, aby wejść w schemat",
-    "evidence": "Na schemacie zaznaczone są elementy moich projektów związane z tymi technologiami.",
-    "today": "dziś"
   },
   "deployment": {
     "title": "Ta strona",

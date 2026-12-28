@@ -15,14 +15,14 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - Full PL/EN localization with i18next and URL language sharing (`?lang=pl` / `?lang=en`)
 - Language persistence in localStorage (`portfolio.language`)
 - Semantic one-page architecture with accessible section navigation
-- One technical drawing behind the whole page, with a camera driven by scroll (Canvas 2D, no 3D library, nothing drawn at rest)
-- Numbered parts lists linked with the drawing, and exploded views of key services
-- Skills marked on the real projects that use them, career drawn on a time axis
+- One day above the clouds: a live sea of clouds at the start, a descent into it with the scroll, a clearing with its own light for every project, and a night sky at the contact section
+- Clouds drawn by one small WebGL shader without a 3D library, at up to 30 frames per second, paused whenever the sky is out of sight, with a still picture when WebGL is missing or slow
+- Interactive list of parts with descriptions for every project
 - Last deployment and its measured stages read from GitHub Actions, hidden when GitHub does not answer
 - Short printable CV
 - Data-driven sections for expertise, experience, project case study, and academic profile
 - Accessible project gallery modal with keyboard support
-- Vertical route with separate views on narrow screens, and still cameras for reduced motion
+- Full layout for narrow screens, and a still sky for reduced motion
 - SEO metadata, Open Graph, canonical, JSON-LD, robots.txt, and sitemap.xml
 - CI checks and CD GitHub Pages deployment workflows
 
@@ -37,7 +37,7 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 
 ## Project Structure
 
-- `src/schematic`: the drawing (world built from data, camera, renderer, scroll engine, view of every step)
+- `src/sky`: the clouds (shader, light for every hour of the day, WebGL setup)
 - `src/components`: reusable UI and layout components
 - `src/sections`: page sections
 - `src/data`: domain data for profile/experience/projects/academic
@@ -124,11 +124,11 @@ Language resolution order:
 ## Adding a New Portfolio Project
 
 1. Add project object in `src/data/projects.ts`.
-2. Describe its resources and links in `src/data/topologies.ts`. The drawing and the parts list are generated from it.
+2. Pick its light with `hour`, and describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
 3. Add translation keys in `src/i18n/locales/pl.json` and `src/i18n/locales/en.json`.
 4. Add local images in `public/projects/<project-id>/`.
 5. Run `npm run check` and `npm run build`.
 
 ## Profile Photo
 
-Expected path for profile photo: `public/images/profile.webp`.
+The original profile photo is `public/images/profile.webp`. The page shows its cutout, `public/images/portrait.webp`.

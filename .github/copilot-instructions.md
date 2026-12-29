@@ -514,9 +514,11 @@ Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różn
 8. Jedna rodzina pisma: Hanken Grotesk, duże nagłówki w cienkiej odmianie. Bez poświat, siatek w tle, udawanego terminala i ekranu ładowania.
 9. Dane o wdrożeniu pochodzą z GitHub Actions (`useDeployment`). Gdy GitHub nie odpowiada, nie pokazuj nic. Nie wpisuj wartości na stałe.
 10. Przy reduced motion chmury stoją, a tekst jest widoczny od razu.
-11. Pismo i odstępy osiągają pełny rozmiar przy szerokości 2560 px (2K). Mniejsze okna dostają proporcjonalnie mniejsze, a reguły dla nich są w `globals.css` poniżej 2048, 1024 i 640 px.
-12. Jasny tekst na niebie wymaga głębszego nieba pod spodem (`.sky__shade`, `.home__title::before`). Po zmianie układu zmierz kontrast także podczas przewijania.
-13. Na telefonie wynik wyboru stoi pod listą, której się dotyka, a szeroki diagram w podglądzie można powiększyć i przesuwać.
+11. Po chmurach płynie kontenerowiec (`src/sky/ship.ts`), rysowany w tym samym WebGL co niebo. Kontenery niosą nazwy technologii z `src/data`: na starcie i na końcu wybór z `cargo.ts`, a przy projekcie jego `technologies`. Nie wpisuj na nie nic, czego nie ma w treści strony.
+12. Na wąskim ekranie projekt zaczyna się od otwartego nieba z nazwą i statkiem, karta z opisem jest pod spodem.
+13. Pismo i odstępy osiągają pełny rozmiar przy szerokości 2560 px (2K). Mniejsze okna dostają proporcjonalnie mniejsze, a reguły dla nich są w `globals.css` poniżej 2048, 1024 i 640 px.
+14. Jasny tekst na niebie wymaga głębszego nieba pod spodem (`.sky__shade`, `.home__title::before`). Po zmianie układu zmierz kontrast także podczas przewijania.
+15. Na telefonie wynik wyboru stoi pod listą, której się dotyka, a szeroki diagram w podglądzie można powiększyć i przesuwać.
 
 ## Styl redakcyjny
 

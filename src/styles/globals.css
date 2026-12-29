@@ -139,7 +139,11 @@ body {
   position: absolute;
   inset: 0;
   opacity: clamp(0, var(--dive) * 4 - 3, 1);
-  background: linear-gradient(rgba(7, 26, 56, 0.55) 28%, transparent 64%);
+  background: linear-gradient(
+    rgba(7, 26, 56, 0.58) 46%,
+    rgba(7, 26, 56, 0.28) 60%,
+    transparent 76%
+  );
 }
 
 /* Type. Reaches its full size at 2K, so smaller screens keep the same air. */
@@ -480,9 +484,9 @@ body {
     line-height: 1.5;
   }
 
-  /* A column has no use for the width that a row asks for. */
+  /* The sky and the ship take this room, the next section says the same. */
   .home__foot > p {
-    flex-basis: 100%;
+    display: none;
   }
 
   .home__actions {
@@ -683,15 +687,11 @@ body {
   background: var(--surface);
 }
 
+/* A narrow window first shows the open sky with the name and the ship. */
 @media (max-width: 1023px) {
   .project__head {
-    padding: 1.75rem clamp(1.5rem, 2.6vw, 2.75rem);
-    border-radius: 28px 28px 0 0;
-    background: rgba(7, 26, 56, 0.72);
-  }
-
-  .sheet {
-    border-radius: 0 0 28px 28px;
+    min-height: 74vh;
+    min-height: 74svh;
   }
 }
 
@@ -970,7 +970,7 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+@media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .project {
       view-timeline: --project;
@@ -981,7 +981,11 @@ body {
       animation-timeline: --project;
       animation-range: entry 45vh entry 85vh;
     }
+  }
+}
 
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  @supports (animation-timeline: view()) {
     .sheet {
       animation: land linear both;
       animation-timeline: view();
@@ -1021,6 +1025,12 @@ body {
   from {
     opacity: 0;
     transform: translateY(0.6rem);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1247,6 +1257,12 @@ body {
     animation-range: entry 0% entry 6rem;
   }
 
+  /* The ship comes first, its name appears once it reaches the deep sky. */
+  .project__head {
+    animation-name: arrive;
+    animation-range: entry 62vh entry 90vh;
+  }
+
   [data-tone="glass"] .site-header {
     background: rgba(7, 26, 56, 0.9);
   }
@@ -1280,7 +1296,6 @@ body {
     --header: 3.75rem;
   }
 
-  .project__head,
   .sheet {
     padding: 1.5rem 1.25rem;
   }
@@ -1360,9 +1375,9 @@ body {
 @media (max-width: 1023px), (max-height: 760px) {
   .sky__shade {
     background: linear-gradient(
-      rgba(7, 26, 56, 0.6) 48%,
-      rgba(7, 26, 56, 0.36) 66%,
-      transparent 86%
+      rgba(7, 26, 56, 0.64) 54%,
+      rgba(7, 26, 56, 0.4) 68%,
+      transparent 88%
     );
   }
 
@@ -1370,6 +1385,17 @@ body {
     background: linear-gradient(
       rgba(8, 40, 108, 0.52) calc(100% - 7rem),
       transparent
+    );
+  }
+}
+
+/* On a narrow window the ship sails below the text, so it stays bright. */
+@media (max-width: 1023px) {
+  .sky__shade {
+    background: linear-gradient(
+      rgba(7, 26, 56, 0.6) 46%,
+      rgba(7, 26, 56, 0.2) 62%,
+      transparent 76%
     );
   }
 }

@@ -6,10 +6,13 @@ import {
   within,
 } from "@testing-library/react";
 import App from "./App";
+import { cargoOf } from "./data/cargo";
+import { expertiseCategories } from "./data/expertise";
 import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
 import plTranslations from "./i18n/locales/pl.json";
+import { buildShip, STRIDE } from "./sky/ship";
 
 const collectLeafPaths = (
   value: unknown,
@@ -286,6 +289,28 @@ describe("Portfolio app", () => {
       "Certyfikaty i\u00a0ukończone kursy",
     );
     expect(i18n.t("academic.title", { lng: "en" })).not.toContain("\u00a0");
+  });
+
+  it("loads the ship only with technologies named on the page", () => {
+    const named = new Set([
+      ...expertiseCategories.flatMap(({ technologies }) => technologies),
+      ...projects.flatMap(({ technologies }) => technologies),
+    ]);
+    const cargoes = [null, ...projects.map(({ slug }) => slug)].map(cargoOf);
+
+    for (const cargo of cargoes) {
+      expect(cargo.length).toBeGreaterThan(0);
+      expect(cargo.filter((name) => !named.has(name))).toEqual([]);
+    }
+    expect(cargoOf("aftory")).toBe(
+      projects.find(({ slug }) => slug === "aftory")?.technologies,
+    );
+  });
+
+  it("builds a ship with whole vertices", () => {
+    const vertices = buildShip({ bays: 3, tiers: 4 });
+    expect(vertices.length % (STRIDE * 3)).toBe(0);
+    expect(vertices.every(Number.isFinite)).toBe(true);
   });
 
   it("renders credentials and grouped courses", () => {

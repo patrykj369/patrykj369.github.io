@@ -14,6 +14,14 @@ uniform vec2 size;
 uniform float time;
 uniform float altitude;
 uniform vec2 look;
+uniform vec2 drift;
+// Place of the ship, its heading in x and z, and half of its length.
+uniform vec3 ship;
+uniform vec2 heading;
+uniform float reach;
+// 1 when only the clouds in front of the ship are wanted.
+uniform float front;
+uniform float tilt;
 uniform vec3 sun, sunColour, horizon, middle, zenith, shade, body, haze;
 uniform float disc, glow, stars;
 
@@ -29,14 +37,23 @@ float noise(vec3 p) {
 }
 
 float swell(vec3 p) {
-  return noise(vec3(p.xz * 0.15 + vec2(4.0, -time * 0.012), 1.5)) * 1.9
-    - 0.72 - (p.y + 1.45);
+  float level = noise(vec3(p.xz * 0.15 + vec2(4.0, 0.0) + drift * 0.27, 1.5)) * 1.9 - 2.17;
+  if (reach > 0.0) {
+    // The sea is calm around the ship, and lower where the hull is.
+    vec2 off = p.xz - ship.xz;
+    vec2 at = vec2(dot(off, heading), dot(off, vec2(-heading.y, heading.x)));
+    vec2 calm = at / vec2(reach + 2.2, 5.5);
+    level = mix(level, ship.y - 0.42, 0.9 * exp(-dot(calm, calm) * dot(calm, calm)));
+    vec2 hull = smoothstep(vec2(reach + 0.3, 1.05), vec2(reach - 0.4, 0.6), abs(at));
+    level -= 0.9 * hull.x * hull.y;
+  }
+  return level - p.y;
 }
 
 float cloud(vec3 p) {
   float base = swell(p);
   if (base < -1.35) return 0.0;
-  vec3 q = p * 0.55 + vec3(time * 0.03, -time * 0.008, -time * 0.05);
+  vec3 q = p * 0.55 + vec3(drift.x, -time * 0.008, drift.y);
   float f = 0.5 * noise(q);
   q = q * 2.03 + 11.3; f += 0.25 * noise(q);
   q = q * 2.11 + 5.7; f += 0.13 * noise(q);
@@ -46,7 +63,7 @@ float cloud(vec3 p) {
 }
 
 float softCloud(vec3 p) {
-  vec3 q = p * 0.55 + vec3(time * 0.03, -time * 0.008, -time * 0.05);
+  vec3 q = p * 0.55 + vec3(drift.x, -time * 0.008, drift.y);
   float f = 0.5 * noise(q);
   q = q * 2.03 + 11.3; f += 0.25 * noise(q);
   return clamp((f + 0.12) * 3.3 - 1.55 + swell(p), 0.0, 1.0);
@@ -75,7 +92,6 @@ vec3 heaven(vec3 ray, vec3 light) {
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * size) / size.y;
-  float tilt = size.x < size.y ? 0.04 : 0.13;
   vec3 eye = vec3(look.x * 0.6, altitude, 0.0);
   vec3 ray = normalize(vec3(uv.x + look.x * 0.05, uv.y + tilt, -1.15));
   vec3 light = normalize(sun);
@@ -84,6 +100,13 @@ void main() {
   // Where the ray enters and leaves the cloud layer.
   float a = (TOP - eye.y) / ray.y, b = (LOW - eye.y) / ray.y;
   float enter = max(min(a, b), 0.0), leave = min(max(a, b), 48.0);
+
+  if (front > 0.5) {
+    vec3 aside = vec3(-heading.y, 0.0, heading.x);
+    float towards = dot(aside, ray);
+    float wall = dot(aside, ship - eye) / (abs(towards) < 0.001 ? 0.001 : towards);
+    leave = min(leave, wall > 0.0 ? wall : 0.0);
+  }
 
   vec3 colour = vec3(0.0);
   float cover = 0.0;
@@ -109,10 +132,87 @@ void main() {
     }
   }
   float far = eye.y > TOP ? smoothstep(0.0, 0.02, -ray.y) : 1.0;
-  colour = mix(sky, colour / max(cover, 0.001), cover * far);
+  colour = mix(front > 0.5 ? colour / max(cover, 0.001) : sky, colour / max(cover, 0.001), cover * far);
   // Bright light rolls off softly instead of clipping.
   vec3 over = max(colour - 0.82, 0.0);
   colour = min(colour, 0.82) + 0.18 * (1.0 - exp(-over / 0.18));
   float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  gl_FragColor = vec4(colour + dither / 255.0, 1.0);
+  colour += dither / 255.0;
+  gl_FragColor = front > 0.5 ? vec4(colour, 1.0) * cover * far : vec4(colour, 1.0);
+}`;
+
+/** Puts the clouds, drawn small, on the whole canvas. */
+export const spreadShader = `
+precision mediump float;
+uniform sampler2D clouds;
+uniform vec2 canvas;
+void main() { gl_FragColor = texture2D(clouds, gl_FragCoord.xy / canvas); }`;
+
+/** The ship, seen by the same eye as the clouds. */
+export const shipVertexShader = `
+precision highp float;
+attribute vec3 place, normal, tint;
+attribute vec2 cell;
+attribute vec2 extra;
+uniform vec3 ship;
+uniform vec2 heading, look, canvas;
+uniform float altitude, tilt, roll, pitch, lift, loaded, count;
+varying vec3 facing, paint, spot;
+varying vec2 at;
+varying float lamp;
+
+vec3 turn(vec3 v) {
+  v = vec3(v.x, v.y * cos(roll) - v.z * sin(roll), v.y * sin(roll) + v.z * cos(roll));
+  v = vec3(v.x * cos(pitch) - v.y * sin(pitch), v.x * sin(pitch) + v.y * cos(pitch), v.z);
+  return vec3(v.x * heading.x - v.z * heading.y, v.y, v.x * heading.y + v.z * heading.x);
+}
+
+void main() {
+  vec3 p = place;
+  float scale = 1.0;
+  if (extra.x >= 0.0) {
+    // Containers come down one by one and leave together.
+    float left = 1.0 - clamp(loaded - extra.x * 0.16, 0.0, 1.0);
+    p.y += left * left * left * 5.0 + lift;
+    scale = extra.x < count ? step(left, 0.999) : 0.0;
+  }
+  spot = turn(p) * scale + ship - vec3(look.x * 0.6, altitude, 0.0);
+  float w = -spot.z;
+  vec2 uv = spot.xy * 1.15 - w * vec2(look.x * 0.05, tilt);
+  gl_Position = vec4(uv.x * 2.0 * canvas.y / canvas.x, uv.y * 2.0, w * 1.05 - 2.05, w);
+  facing = turn(normal);
+  paint = tint;
+  at = cell;
+  lamp = extra.y;
+}`;
+
+export const shipFragmentShader = `
+precision highp float;
+uniform sampler2D atlas, veil;
+uniform vec2 canvas;
+uniform vec3 sun, sunColour, horizon, middle, body, haze;
+uniform float stars;
+varying vec3 facing, paint, spot;
+varying vec2 at;
+varying float lamp;
+
+void main() {
+  vec3 skin = texture2D(atlas, at).rgb;
+  vec3 n = normalize(facing);
+  vec3 light = normalize(sun);
+  // Light of the sky from above, of the clouds from below, of the sun behind.
+  vec3 around = mix(body, mix(middle, horizon, 0.72), 0.5 + 0.5 * n.y);
+  float key = max(dot(n, light), 0.0);
+  float side = max(n.z, 0.0);
+  vec3 lit = around * 0.6 + sunColour * (1.1 * key + 0.62 * side) + 0.06;
+  // Lamps on the deck after dark.
+  lit += stars * vec3(0.42, 0.35, 0.26) * (0.45 + 0.55 * side);
+  vec3 colour = skin * paint * lit;
+  float window = lamp * smoothstep(0.55, 0.2, skin.r);
+  colour = mix(colour, vec3(1.0, 0.8, 0.48), window * smoothstep(0.1, 0.8, stars));
+  colour = mix(colour, haze, 0.36 * (1.0 - exp(-0.0032 * dot(spot, spot))));
+  vec3 over = max(colour - 0.82, 0.0);
+  colour = min(colour, 0.82) + 0.18 * (1.0 - exp(-over / 0.18));
+  vec4 clouds = texture2D(veil, gl_FragCoord.xy / canvas);
+  gl_FragColor = vec4(clouds.rgb + colour * (1.0 - clouds.a), 1.0);
 }`;

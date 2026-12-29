@@ -157,6 +157,15 @@
         "next": "Kolejne etapy to Infrastructure as Code, Jenkins, K3s i GitOps z Argo CD. Decyzje architektoniczne i procedury opisuję w repozytorium."
       }
     },
+    "portfolio": {
+      "title": "DevOps Portfolio (Ta strona)",
+      "tagline": "Strona, którą właśnie oglądasz, z pełnym procesem CI/CD w GitHub Actions.",
+      "points": {
+        "goal": "Portfolio, które samo jest projektem DevOps. Każda zmiana w kodzie przechodzi tę samą automatyczną drogę na produkcję.",
+        "solution": "Główny workflow łączy dwa osobne: CI i CD. CI sprawdza formatowanie, kod, testy, build i podatności zależności. Dopiero gdy wszystko przejdzie, CD buduje stronę od nowa i publikuje ją w GitHub Pages, bez zapisanych haseł.",
+        "result": "Błąd zatrzymuje się przed produkcją, a poprawna zmiana po scaleniu trafia na nią bez ręcznych kroków."
+      }
+    },
     "topology": {
       "label": "Elementy schematu: {{name}}",
       "resources": {
@@ -189,7 +198,15 @@
         "labKubernetes": "Planowane: klaster Kubernetes dla środowisk deweloperskich i testowych.",
         "labArgo": "Planowane: wdrożenia GitOps synchronizowane z repozytorium.",
         "labSwitch": "Switch, który łączy przewodowo oba hosty z resztą sieci.",
-        "labRouter": "Planowane: nowy router, segmentacja sieci i zdalny dostęp przez VPN."
+        "labRouter": "Planowane: nowy router, segmentacja sieci i zdalny dostęp przez VPN.",
+        "portfolioWorkflow": "Główny workflow. Startuje po zmianie w main, przy pull requeście i na żądanie. Nowszy przebieg przerywa starszy.",
+        "portfolioCi": "Kontrola jakości: Prettier, ESLint, testy, build i audyt zależności. Jeden błąd wystarczy, żeby wdrożenie się nie zaczęło.",
+        "portfolioTests": "Testy interfejsu, między innymi obu języków, menu, galerii, motywów i samolotu.",
+        "portfolioAudit": "Zatrzymuje wdrożenie, gdy zależność produkcyjna ma podatność o wysokim lub krytycznym poziomie.",
+        "portfolioCd": "Buduje stronę w czystym środowisku, zapisuje wynik jako artefakt i publikuje go. Przy pull requeście się nie uruchamia.",
+        "portfolioOidc": "Krótkotrwały token, którym workflow potwierdza swoją tożsamość przy publikacji. Nie potrzebuje do tego zapisanych haseł ani kluczy.",
+        "portfolioPages": "Serwuje gotowe pliki strony pod adresem patrykjablonski.cloud.",
+        "portfolioDependabot": "Co tydzień szuka nowszych wersji zależności i akcji. Każda jego propozycja przechodzi przez to samo CI."
       },
       "title": "Elementy",
       "planned": "planowane"
@@ -203,7 +220,9 @@
       "networkLabApplyInfra": "Widok wdrożenia infrastruktury w projekcie Azure Network Infrastructure Lab",
       "homeLabOverview": "Docelowa architektura platformy HomeLab",
       "homeLabRackFront": "Plan szafy RACK HomeLab, widok od przodu",
-      "homeLabRackRear": "Plan szafy RACK HomeLab, widok od tyłu"
+      "homeLabRackRear": "Plan szafy RACK HomeLab, widok od tyłu",
+      "portfolioPipeline": "Schemat procesu CI/CD tej strony",
+      "portfolioRun": "Wdrożenie tej strony w GitHub Actions"
     },
     "pointLabels": {
       "goal": "Cel",

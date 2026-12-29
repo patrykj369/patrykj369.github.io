@@ -3,12 +3,14 @@ import {
   guestbookTopology,
   homeLabTopology,
   networkLabTopology,
+  portfolioTopology,
   type ProjectTopology,
 } from "./topologies";
 import type { Theme } from "../hooks/useTheme";
 import type { Hour } from "../sky/palettes";
 
-export type ProjectSlug = "guestbook" | "network" | "aftory" | "homelab";
+export type ProjectSlug =
+  "guestbook" | "network" | "aftory" | "homelab" | "portfolio";
 
 export type ProjectPoint =
   "goal" | "solution" | "result" | "stack" | "status" | "next";
@@ -188,6 +190,46 @@ export const projects: PortfolioProject[] = [
         altKey: "projects.gallery.homeLabRackRear",
         width: 640,
         height: 950,
+      },
+    ],
+  },
+  {
+    id: "patrykj369.github.io",
+    slug: "portfolio",
+    hours: { light: "daybreak", dark: "twilight" },
+    shortName: "Portfolio",
+    translationKey: "projects.portfolio",
+    points: ["goal", "solution", "result"],
+    repoUrl: "https://github.com/patrykj369/patrykj369.github.io",
+    technologies: [
+      "GitHub Actions",
+      "GitHub Pages",
+      "OpenID Connect",
+      "Dependabot",
+      "Vitest",
+      "ESLint",
+      "Prettier",
+      "React",
+      "TypeScript",
+      "Vite",
+      "Tailwind CSS",
+      "WebGL",
+      "i18next",
+    ],
+    topology: portfolioTopology,
+    images: [
+      {
+        src: "/projects/portfolio/pipeline.svg",
+        altKey: "projects.gallery.portfolioPipeline",
+        width: 1200,
+        height: 900,
+      },
+      {
+        src: "/projects/portfolio/github-actions-run.webp",
+        altKey: "projects.gallery.portfolioRun",
+        width: 1336,
+        height: 372,
+        focus: "left",
       },
     ],
   },

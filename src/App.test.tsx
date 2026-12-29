@@ -698,7 +698,7 @@ describe("Portfolio app", () => {
 
     expect(
       screen.getAllByRole("list", { name: "Galeria projektu" }),
-    ).toHaveLength(3);
+    ).toHaveLength(projects.filter(({ images }) => images.length > 0).length);
 
     expect(
       screen.getByAltText(
@@ -724,7 +724,7 @@ describe("Portfolio app", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links the Aftory and HomeLab repositories", () => {
+  it("links the repositories of the later projects", () => {
     render(<App />);
 
     const hrefs = screen
@@ -733,6 +733,21 @@ describe("Portfolio app", () => {
 
     expect(hrefs).toContain("https://github.com/patrykj369/aftory");
     expect(hrefs).toContain("https://github.com/patrykj369/homelab");
+    expect(hrefs).toContain(
+      "https://github.com/patrykj369/patrykj369.github.io",
+    );
+  });
+
+  it("names only workflows that this repository has", () => {
+    const files = Object.keys(
+      import.meta.glob("../.github/workflows/*.yml", { query: "?raw" }),
+    ).map((path) => path.split("/").pop());
+    const named = projects
+      .find(({ slug }) => slug === "portfolio")
+      ?.topology.resources.map(({ name }) => name)
+      .filter((name) => name.endsWith(".yml"));
+
+    expect(named?.sort()).toEqual(files.sort());
   });
 
   it("renders certification and course links from data with secure target attributes", () => {
@@ -909,6 +924,24 @@ describe("Portfolio app", () => {
     });
   });
 
+  it("lands in daylight in the light theme and at night in the dark one", () => {
+    const { container } = render(<App />);
+    const sky = container.querySelector<HTMLElement>(".sky");
+    // Every project is far above the window.
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(9000);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      ...{ top: -5000, bottom: -4000, height: 1000 },
+      ...{ left: 0, right: 0, width: 0 },
+    } as DOMRect);
+    fireEvent.scroll(window);
+    expect(sky?.style.backgroundImage).toContain("noon.webp");
+
+    fireEvent.click(screen.getByRole("button", { name: "Włącz ciemny motyw" }));
+    fireEvent.scroll(window);
+    expect(sky?.style.backgroundImage).toContain("night.webp");
+    vi.restoreAllMocks();
+  });
+
   it("switches the theme and remembers it", () => {
     render(<App />);
     expect(document.documentElement.dataset.theme).toBe("light");
@@ -925,11 +958,14 @@ describe("Portfolio app", () => {
   it("leads from a technology to the projects that use it", () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "OpenID Connect" }));
+    const skills = within(document.getElementById("expertise") as HTMLElement);
+    fireEvent.click(skills.getByRole("button", { name: "OpenID Connect" }));
 
     const links = [...document.querySelectorAll(".skill__used a")].map((link) =>
       link.getAttribute("href"),
     );
-    expect(links).toEqual(expect.arrayContaining(["#guestbook", "#aftory"]));
+    expect(links).toEqual(
+      expect.arrayContaining(["#guestbook", "#aftory", "#portfolio"]),
+    );
   });
 });

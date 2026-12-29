@@ -14,7 +14,7 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - Language persistence in localStorage (`portfolio.language`)
 - Semantic one-page architecture with accessible section navigation
 - One flight above the clouds: a live sky behind the whole page, a descent into the clouds with the scroll, separate light for every project
-- Light theme from morning to night, dark theme from moonrise to sunrise; follows the system until the visitor picks one (`portfolio.theme` in localStorage)
+- Light theme from one morning to the noon of the next day, dark theme from moonrise back into the night, so the landing is in daylight or after dark; follows the system until the visitor picks one (`portfolio.theme` in localStorage)
 - Clouds drawn by one small WebGL shader without a 3D library, at up to 30 frames per second, at low resolution behind text, with a still picture when WebGL is missing or slow
 - A cargo aeroplane that drops containers on parachutes, each with a technology of the project on screen. Click one to cut it loose, click the aeroplane to send it on. At the footer the containers can be lifted, carried and stacked. A tower of five or more is in its way: it knocks the tower over, loses the end of a wing and makes an emergency landing
 - Scrolling is a descent: from above the clouds, over the land, to an airport at the footer
@@ -127,7 +127,7 @@ Language resolution order:
 ## Adding a New Portfolio Project
 
 1. Add project object in `src/data/projects.ts`.
-2. Pick its light for both themes with `hours`, and describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
+2. Pick its light for both themes with `hours`. Every project has its own, so a new light needs a palette in `src/sky/palettes.ts` and a picture in `public/images/sky`. Then describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
 3. Add translation keys in `src/i18n/locales/pl.json` and `src/i18n/locales/en.json`.
 4. Add local images in `public/projects/<project-id>/`.
 5. Run `npm run check` and `npm run build`.

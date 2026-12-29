@@ -471,11 +471,12 @@ Wymagania obowiązujące przy kolejnych zmianach:
 15. Marka w nagłówku to `PJ / AZURE DEVOPS`.
 16. Etykieta hero to `AZURE CLOUD • DEVOPS • SYSTEMS`.
 17. Sekcja projektów ma nazywać się `Projekty` oraz `Projects`.
-18. Portfolio zawiera cztery projekty:
+18. Portfolio zawiera pięć projektów:
     - `Azure Terraform Docker Guestbook`,
     - `Azure Network Infrastructure Lab` z repozytorium `https://github.com/patrykj369/zis-azure-terraform`,
     - `Aftory` z repozytorium `https://github.com/patrykj369/aftory`,
-    - `HomeLab` z repozytorium `https://github.com/patrykj369/homelab`.
+    - `HomeLab` z repozytorium `https://github.com/patrykj369/homelab`,
+    - `DevOps Portfolio`, czyli ta strona, z repozytorium `https://github.com/patrykj369/patrykj369.github.io`. Opis i schemat `public/projects/portfolio/pipeline.svg` mają się zgadzać z plikami w `.github/workflows`.
 19. Drugi projekt jest projektem dydaktycznym przygotowanym dla studentów zarządzania infrastrukturą sieciową.
 20. Galeria projektu Guestbook jest domyślnie ukryta i rozwija cztery małe kafelki.
 21. Powiększenie obrazu działa w dostępnym modalu zajmującym niemal cały ekran.
@@ -504,7 +505,7 @@ Wymagania obowiązujące przy kolejnych zmianach:
 
 Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różnią, w tym reguły hero, orbit, `PortfolioPreloader`, `SectionReveal`, kart, zakaz canvasu oraz wymaganie Motion for React.
 
-1. Strona to jeden lot nad chmurami. Jasny motyw prowadzi od poranka do nocy, ciemny od wschodu księżyca do wschodu słońca.
+1. Strona to jeden lot nad chmurami. Jasny motyw prowadzi od poranka przez zachód do południa następnego dnia, ciemny od wschodu księżyca z powrotem w noc. Lądowanie przy stopce jest więc w dzień w jasnym motywie i w nocy w ciemnym (`ends` w `SkyStage`). Nie odwracaj tego.
 2. Niebo jest w `src/sky`: `shader.ts` rysuje chmury (WebGL bez bibliotek), `palettes.ts` opisuje światło każdej pory. `SkyStage` łączy je z przewijaniem i motywem.
 3. Niebo jest żywe na całej stronie, najwyżej 30 razy na sekundę, a za mgłą 20 razy i w małej rozdzielczości. Na wolnym komputerze najpierw maleje rozdzielczość, potem zostaje nieruchomy obraz. Nie dodawaj innych animacji w pętli.
 4. Obrazy w `public/images/sky` pochodzą z tego samego shadera. Każdy projekt ma własne światło w obu motywach (`hours` w `src/data/projects.ts`).
@@ -518,7 +519,7 @@ Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różn
 12. Przewijanie to lot w dół: start nad chmurami, projekty pod nimi i coraz bliżej ziemi, kontakt i stopka przy pasie startowym (`HEIGHT` w `src/sky/flight.ts`). Kliknięty kontener traci spadochron, spada i leży przy stopce. Leżący kontener można chwycić myszką albo palcem, przenieść, rzucić i ułożyć w stos (`take`, `move`, `release` w `src/sky/flight.ts`). Dotknięcie poza kontenerem zawsze przewija stronę. Samolot jest sztywny: za ruchem myszy przechyla się cały na boki i unosi albo opuszcza nos, a na telefonie robi to przy przewijaniu. Skrzydła nigdy się nie wyginają. Z końców skrzydeł ciągną się cienkie smugi powietrza. Kliknięty rozpędza się poza prawy brzeg, zostawia smugi i wraca z lewej. To ozdoba: żadna treść ani funkcja nie może od niej zależeć.
 13. Na wąskim ekranie projekt zaczyna się od otwartego nieba z nazwą i samolotem, karta z opisem jest pod spodem. Pod kontaktem zostaje wolne miejsce na ziemię i kontenery. Samolot i kontenery nie pokazują się za tekstem ani po bokach karty: gdy karta je zasłania, znikają.
 14. Pismo i odstępy osiągają pełny rozmiar przy szerokości 2560 px (2K). Mniejsze okna dostają proporcjonalnie mniejsze, a reguły dla nich są w `globals.css` poniżej 2048, 1024 i 640 px.
-15. Jasny tekst na niebie wymaga głębszego nieba pod spodem (`.sky__shade`, `.home__title::before`). Po zmianie układu zmierz kontrast także podczas przewijania.
+15. Jasny tekst na niebie wymaga głębszego nieba pod spodem (`.sky__shade`, `.home__title::before`, a przy kontakcie w jasnym motywie `.contact__view::before`). Po zmianie układu zmierz kontrast także podczas przewijania.
 16. Na telefonie wynik wyboru stoi pod listą, której się dotyka, a szeroki diagram w podglądzie można powiększyć i przesuwać.
 17. Wieża z co najmniej 5 kontenerów (`TOWER` w `src/sky/flight.ts`) stoi samolotowi na drodze: uderza w nią, kontenery się rozsypują, a on traci koniec skrzydła, płonie mu silnik i ląduje na brzuchu na pasie (`src/sky/crash.ts`). Dym, kurz, iskry i smugi rysuje jeden zestaw miękkich trójkątów z `src/sky/smoke.ts`. Wrak znika po około 30 sekundach, a następny samolot nadlatuje wcześniej. Przy reduced motion nie ma zderzenia.
 18. Lotnisko to pas, droga kołowania i trawa w `shader.ts` oraz hangary i wieża kontrolna z `buildAirport`. Nad ziemią nie ma chmur, więc piksel kosztuje mało i tło ma tam pełną rozdzielczość okna, najwyżej `LAND` z `SkyStage`.

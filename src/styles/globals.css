@@ -1229,6 +1229,32 @@ body {
   );
 }
 
+/* Over the land in daylight the shade stays behind the text only. */
+[data-theme="light"] .sky__shade {
+  opacity: calc(clamp(0, var(--dive) * 4 - 3, 1) * (1 - 0.85 * var(--arrival)));
+}
+
+[data-theme="light"] .contact__view {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+
+[data-theme="light"] .contact__view::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background:
+    radial-gradient(
+      ellipse 62% 60% at 12% 100%,
+      rgba(6, 40, 84, 0.66) 45%,
+      transparent
+    ),
+    linear-gradient(100deg, rgba(8, 48, 118, 0.62) 34%, transparent 66%);
+  mask-image: linear-gradient(transparent, #000 9rem);
+}
+
 .contact .statement {
   max-width: 21em;
 }
@@ -1499,6 +1525,13 @@ body {
       rgba(7, 26, 56, 0.5) 9rem,
       rgba(7, 26, 56, 0.5) calc(100% - 68svh),
       transparent calc(100% - 50svh)
+    );
+  }
+
+  [data-theme="light"] .contact__view::before {
+    background: linear-gradient(
+      rgba(8, 48, 118, 0.74) calc(100% - 54svh),
+      transparent calc(100% - 40svh)
     );
   }
 

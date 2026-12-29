@@ -123,3 +123,25 @@ export const networkLabTopology: ProjectTopology = {
     },
   ],
 };
+
+export const portfolioTopology: ProjectTopology = {
+  initialResource: "ci",
+  resources: [
+    {
+      id: "workflow",
+      name: "deploy-prod.yml",
+      descriptionKey: "portfolioWorkflow",
+    },
+    { id: "ci", name: "ci.yml", descriptionKey: "portfolioCi" },
+    { id: "tests", name: "Vitest", descriptionKey: "portfolioTests" },
+    { id: "audit", name: "npm audit", descriptionKey: "portfolioAudit" },
+    { id: "cd", name: "cd.yml", descriptionKey: "portfolioCd" },
+    { id: "oidc", name: "OpenID Connect", descriptionKey: "portfolioOidc" },
+    { id: "pages", name: "GitHub Pages", descriptionKey: "portfolioPages" },
+    {
+      id: "dependabot",
+      name: "Dependabot",
+      descriptionKey: "portfolioDependabot",
+    },
+  ],
+};

@@ -1,6 +1,6 @@
 # PJ | DevOps Portfolio
 
-![Hero preview](public/og-cover.png)
+![Hero preview](public/og-cover.jpg)
 
 Production URL: https://patrykjablonski.cloud
 

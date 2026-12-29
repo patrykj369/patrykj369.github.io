@@ -524,6 +524,96 @@ body {
   gap: 0.75rem;
 }
 
+/* Shows that the page goes on below. */
+.scroll-cue {
+  flex: none;
+  width: 2.75rem;
+  margin-bottom: -0.75rem;
+}
+
+.scroll-cue svg {
+  width: 100%;
+  height: auto;
+}
+
+/* In the middle of the window, where both sides leave room for it. */
+@media (min-width: 1024px) {
+  .home__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 3vw, 4rem);
+  }
+
+  .home__actions {
+    justify-content: flex-end;
+  }
+}
+
+/* The buttons stay in one line, even if the middle moves a little for them. */
+@media (min-width: 1180px) {
+  .home__foot {
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  }
+}
+
+/* At the free end of the last line, so it takes no height from the sky. */
+@media (max-width: 1023px) and (min-height: 481px) {
+  .home__foot {
+    position: relative;
+  }
+
+  .home__actions {
+    flex: 1 1 100%;
+  }
+
+  .scroll-cue {
+    position: absolute;
+    right: var(--gutter);
+    bottom: clamp(1.5rem, 4vh, 2.75rem);
+  }
+}
+
+@media (max-width: 640px) and (min-height: 481px) {
+  /* As high as the line with the icons, and wide enough for a finger. */
+  .scroll-cue {
+    right: calc(var(--gutter) - 0.5rem);
+    bottom: 0.375rem;
+    margin-bottom: 0;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-cue__drop {
+    animation: drop 2.8s cubic-bezier(0.35, 0, 0.55, 1) infinite;
+  }
+
+  /* Nobody sees it any more, so it rests. */
+  :root:not([data-tone="sky"]) .scroll-cue__drop {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-2px) rotate(-3deg);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(18px) rotate(3deg);
+  }
+}
+
 @media (max-width: 640px) {
   .home__view {
     --rise: 3.5vh;

@@ -134,6 +134,21 @@ describe("Portfolio app", () => {
     expect(enHeroContact).toHaveAttribute("href", "#contact");
   });
 
+  it("shows a localized way down from the start to the next section", async () => {
+    render(<App />);
+
+    // A one-letter word is bound to the next one with a hard space.
+    expect(
+      screen.getByRole("link", { name: /^Przewiń w\sdół$/ }),
+    ).toHaveAttribute("href", "#about");
+
+    fireEvent.click(screen.getAllByRole("button", { name: "EN" })[0]);
+
+    expect(
+      await screen.findByRole("link", { name: "Scroll down" }),
+    ).toHaveAttribute("href", "#about");
+  });
+
   it("stores language selection in localStorage", async () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole("button", { name: "EN" })[0]);

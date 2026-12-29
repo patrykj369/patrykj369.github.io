@@ -525,6 +525,7 @@ Poniższe zasady zastępują wcześniejsze reguły tam, gdzie się z nimi różn
 18. Lotnisko to pas, droga kołowania i trawa w `shader.ts` oraz hangary i wieża kontrolna z `buildAirport`. Nad ziemią nie ma chmur, więc piksel kosztuje mało i tło ma tam pełną rozdzielczość okna, najwyżej `LAND` z `SkyStage`.
 19. Mgła jest warstwą z miękkimi brzegami, przez którą strona przelatuje (`--lift`, `.sky__mist`): na starcie podnosi się od dołu, a przy kontakcie odsłania ziemię od dołu. Nie zastępuj jej równym przyciemnieniem całego okna, bo jasna mgła na nocnym niebie robi się szara.
 20. Motyw, menu, CV i podgląd zdjęcia przechodzą płynnie przez `melt` z `src/utils/transition.ts` (View Transitions). Bez wsparcia przeglądarki i przy reduced motion zmiana jest natychmiastowa.
+21. Na dole startu mały kontener na spadochronie opada nad strzałką w dół (`ScrollCue`) i zachęca do przewijania. To jedyny wyjątek od zakazu innych animacji w pętli: czyste CSS (`transform` i `opacity`), wstrzymane, gdy start znika w chmurach, i nieruchome przy reduced motion.
 
 ## Styl redakcyjny
 

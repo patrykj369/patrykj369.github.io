@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { InteractiveLink } from "../components/common/InteractiveButton";
+import { ScrollCue } from "../components/ui/ScrollCue";
 import { SocialLinks } from "../components/ui/SocialLinks";
 
 export const HomeSection = () => {
@@ -16,6 +17,7 @@ export const HomeSection = () => {
         </div>
         <div className="home__foot">
           <p>{t("hero.description")}</p>
+          <ScrollCue />
           <div className="home__actions">
             <SocialLinks />
             <InteractiveLink href="#projects" variant="primary">

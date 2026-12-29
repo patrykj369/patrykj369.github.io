@@ -7,6 +7,7 @@ import { IconButton } from "../common/IconButton";
 import { InteractiveButton } from "../common/InteractiveButton";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 import type { Theme } from "../../hooks/useTheme";
+import { melt } from "../../utils/transition";
 import { ThemeSwitcher } from "../ui/ThemeSwitcher";
 import { MobileMenu } from "./MobileMenu";
 
@@ -25,7 +26,7 @@ export const Header = ({
 }: HeaderProps) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => melt(() => setOpen(false)), []);
 
   return (
     <>
@@ -62,7 +63,7 @@ export const Header = ({
             className="site-header__menu"
             aria-expanded={open}
             aria-label={t("accessibility.openMenu")}
-            onClick={() => setOpen(true)}
+            onClick={() => melt(() => setOpen(true))}
           >
             <Menu size={18} />
           </IconButton>

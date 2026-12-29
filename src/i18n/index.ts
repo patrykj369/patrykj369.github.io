@@ -42,11 +42,22 @@ export const resolveInitialLanguage = (): SupportedLanguage => {
   return "pl";
 };
 
+/** Polish typography: a one-letter word never ends a line. */
+const bindShortWords = (_key: string, value: unknown) => {
+  if (typeof value !== "string") return value;
+  const bind = (text: string) =>
+    text.replace(/(^|[\s(])([aiouwz]) /gi, "$1$2\u00a0");
+  // Twice, because in "i w chmurze" the words share a space.
+  return bind(bind(value));
+};
+
 void i18n.use(initReactI18next).init({
   lng: resolveInitialLanguage(),
   fallbackLng: "pl",
   resources: {
-    pl: { translation: pl },
+    pl: {
+      translation: JSON.parse(JSON.stringify(pl), bindShortWords) as typeof pl,
+    },
     en: { translation: en },
   },
   interpolation: {

@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { PortfolioProject } from "../../data/projects";
-import { getInteractiveButtonClasses } from "../common/interactiveButtonStyles";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { InteractiveButton } from "../common/InteractiveButton";
 
 interface ProjectImageModalProps {
   project: PortfolioProject;
@@ -19,6 +21,9 @@ export const ProjectImageModal = ({
 }: ProjectImageModalProps) => {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  // A diagram that fits a phone is too small to read, so there it can grow.
+  const narrow = useMediaQuery("(max-width: 1023px)");
+  const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -61,47 +66,60 @@ export const ProjectImageModal = ({
   }, [onClose, onRequestNextFocus]);
 
   const image = project.images[openIndex];
+  const picture = (
+    <img
+      src={image.src}
+      alt={t(image.altKey)}
+      width={image.width}
+      height={image.height}
+    />
+  );
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-[rgba(0,0,0,0.88)] p-4"
+      className="viewer on-sky"
       role="dialog"
       aria-modal="true"
+      aria-label={t(image.altKey)}
       ref={dialogRef}
     >
       <button
         type="button"
-        className="absolute inset-0"
+        className="viewer__backdrop"
         aria-label={t("accessibility.closeModal")}
         onClick={onClose}
       />
 
-      <button
-        type="button"
-        className={getInteractiveButtonClasses({
-          variant: "secondary",
-          className: "fixed right-4 top-4 z-[10001] px-4 py-2 text-sm",
-        })}
-        aria-label={t("accessibility.closeModal")}
-        onClick={onClose}
-      >
+      <InteractiveButton className="viewer__close" onClick={onClose}>
+        <X size={18} aria-hidden="true" />
         {t("accessibility.closeModal")}
-      </button>
+      </InteractiveButton>
 
-      <button
-        type="button"
-        aria-label={t("accessibility.closeModal")}
-        className="relative z-[10001]"
-        onClick={onClose}
-      >
-        <img
-          src={image.src}
-          alt={t(image.altKey)}
-          width={image.width}
-          height={image.height}
-          className="max-h-[88vh] max-w-[94vw] object-contain"
-        />
-      </button>
+      <div className="viewer__image">
+        {narrow ? (
+          <button
+            type="button"
+            aria-label={t("accessibility.openImage")}
+            aria-pressed={zoomed}
+            onClick={() => setZoomed(!zoomed)}
+          >
+            {picture}
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={t("accessibility.closeModal")}
+            onClick={onClose}
+          >
+            {picture}
+          </button>
+        )}
+      </div>
+
+      <p className="viewer__caption">
+        {t(image.altKey)}
+        {narrow ? <small>{t("accessibility.zoomImage")}</small> : null}
+      </p>
     </div>,
     document.body,
   );

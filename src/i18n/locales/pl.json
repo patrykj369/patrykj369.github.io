@@ -6,6 +6,8 @@
   "accessibility": {
     "skipToContent": "Przejdź do treści",
     "languageSelection": "Wybór języka",
+    "switchLanguage": "EN, przełącz na angielski",
+    "zoomImage": "Dotknij, aby zmienić rozmiar",
     "openMenu": "Otwórz menu",
     "closeMenu": "Zamknij menu",
     "openImage": "Powiększ grafikę",
@@ -72,7 +74,7 @@
         "description": "Skrypty, automatyzacja procesów, kontrola bezpieczeństwa oraz praca z bazami danych."
       }
     },
-    "usedIn": "Wykorzystane w projektach",
+    "usedIn": "wykorzystane w projektach",
     "hint": "Podkreślone technologie prowadzą do projektów, w których ich używam."
   },
   "experience": {

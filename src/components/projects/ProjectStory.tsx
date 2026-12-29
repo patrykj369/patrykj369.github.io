@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PortfolioProject } from "../../data/projects";
 import { InteractiveLink } from "../common/InteractiveButton";
@@ -15,6 +15,19 @@ export const ProjectStory = ({ project }: ProjectStoryProps) => {
   const { t } = useTranslation();
   const { slug, translationKey, topology } = project;
   const [selectedId, setSelectedId] = useState(topology.initialResource);
+  const partsRef = useRef<HTMLUListElement | null>(null);
+
+  useEffect(() => {
+    // On phones the list moves sideways and the first choice can be out of view.
+    const list = partsRef.current;
+    const chosen = list?.querySelector<HTMLElement>("[aria-pressed='true']");
+    if (!list || !chosen) return;
+    list.scrollLeft +=
+      chosen.getBoundingClientRect().left -
+      list.getBoundingClientRect().left -
+      (list.clientWidth - chosen.offsetWidth) / 2;
+  }, []);
+
   const title = t(`${translationKey}.title`);
   // The state of work stands in brackets after the name.
   const [name, state] = title.split(/ (?=\()/);
@@ -52,7 +65,10 @@ export const ProjectStory = ({ project }: ProjectStoryProps) => {
 
         <section className="parts" aria-labelledby={`${slug}-parts`}>
           <h4 id={`${slug}-parts`}>{t("projects.topology.title")}</h4>
-          <ul aria-label={t("projects.topology.label", { name: title })}>
+          <ul
+            ref={partsRef}
+            aria-label={t("projects.topology.label", { name: title })}
+          >
             {topology.resources.map((resource) => (
               <li key={resource.id}>
                 <button

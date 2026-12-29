@@ -9,6 +9,7 @@ import { profile } from "./data/profile";
 import { useActiveSection } from "./hooks/useActiveSection";
 import { useDeployment } from "./hooks/useDeployment";
 import { useTheme } from "./hooks/useTheme";
+import { melt } from "./utils/transition";
 import { AboutSection } from "./sections/AboutSection";
 import { AcademicSection } from "./sections/AcademicSection";
 import { ContactSection } from "./sections/ContactSection";
@@ -61,7 +62,7 @@ function App() {
         <SkipLink />
         <Header
           activeSection={activeSection}
-          onOpenCv={() => setCvOpen(true)}
+          onOpenCv={() => melt(() => setCvOpen(true))}
           theme={theme}
           onToggleTheme={toggle}
         />
@@ -76,7 +77,7 @@ function App() {
           <ContactSection deployment={deployment} />
         </main>
         <Footer />
-        <CvSheet open={cvOpen} onClose={() => setCvOpen(false)} />
+        <CvSheet open={cvOpen} onClose={() => melt(() => setCvOpen(false))} />
       </div>
       <script
         type="application/ld+json"

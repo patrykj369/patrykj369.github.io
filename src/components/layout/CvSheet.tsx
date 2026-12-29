@@ -36,6 +36,10 @@ export const CvSheet = ({ open, onClose }: CvSheetProps) => {
       className="cv"
       aria-label={t("cv.title")}
       onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
     >
       {open ? (
         <>

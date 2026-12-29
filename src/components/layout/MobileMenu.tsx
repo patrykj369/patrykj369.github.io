@@ -21,6 +21,7 @@ export const MobileMenu = ({
 }: MobileMenuProps) => {
   const { t } = useTranslation();
 
+  const overlayRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -47,8 +48,19 @@ export const MobileMenu = ({
       }
     };
 
+    // A touch outside of the panel closes it, the page behind it stays still.
+    const overlay = overlayRef.current;
+    const onTouchOutside = (event: MouseEvent) => {
+      if (event.target === overlay) onClose();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    overlay?.addEventListener("click", onTouchOutside);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      document.body.style.overflow = previousOverflow;
+      overlay?.removeEventListener("click", onTouchOutside);
       window.removeEventListener("keydown", onKeyDown);
       trigger?.focus({ preventScroll: true });
     };
@@ -59,12 +71,12 @@ export const MobileMenu = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[85] on-mist bg-[rgba(7,26,56,0.55)]">
-      <div
-        ref={panelRef}
-        className="absolute right-4 top-4 w-[min(90vw,380px)] rounded-[24px] bg-[var(--mist)] p-5"
-      >
-        <div className="mb-5 flex justify-end">
+    <div
+      ref={overlayRef}
+      className="fixed inset-0 z-[85] on-mist bg-[rgba(7,26,56,0.55)]"
+    >
+      <div ref={panelRef} className="menu">
+        <div className="menu__bar">
           <IconButton
             aria-label={t("accessibility.closeMenu")}
             onClick={onClose}
@@ -74,13 +86,13 @@ export const MobileMenu = ({
         </div>
         <nav
           aria-label={t("accessibility.mobileNavigation")}
-          className="grid gap-2"
+          className="menu__links"
         >
           {navigation.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className="rounded-full px-4 py-3 text-lg text-[var(--text)] hover:bg-[var(--pill)]"
+              className="menu__link"
               onClick={onClose}
               aria-current={activeSection === item.id ? "location" : undefined}
             >

@@ -6,6 +6,8 @@
   "accessibility": {
     "skipToContent": "Skip to content",
     "languageSelection": "Language selection",
+    "switchLanguage": "PL, switch to Polish",
+    "zoomImage": "Tap to change the size",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "openImage": "Open image preview",
@@ -72,7 +74,7 @@
         "description": "Scripting, process automation, security controls, and database engineering."
       }
     },
-    "usedIn": "Used in projects",
+    "usedIn": "used in projects",
     "hint": "Underlined technologies lead to the projects where I use them."
   },
   "experience": {

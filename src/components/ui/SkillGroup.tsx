@@ -18,8 +18,10 @@ export const SkillGroup = ({ category }: { category: ExpertiseCategory }) => {
   return (
     <article className="skill">
       <div className="skill__about">
-        <h3>{t(category.titleKey)}</h3>
-        <p className="muted">{t(category.descriptionKey)}</p>
+        <div className="skill__intro">
+          <h3>{t(category.titleKey)}</h3>
+          <p className="muted">{t(category.descriptionKey)}</p>
+        </div>
         {selected ? (
           <div className="skill__used" aria-live="polite">
             <p>

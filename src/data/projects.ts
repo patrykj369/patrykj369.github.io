@@ -32,6 +32,8 @@ export interface PortfolioProject {
   images: {
     src: string;
     altKey: string;
+    /** A description, for pictures that say more than their name. */
+    captionKey?: string;
     width: number;
     height: number;
     /** The side of a wide picture that its thumbnail shows. */
@@ -151,7 +153,43 @@ export const projects: PortfolioProject[] = [
       "Testcontainers",
     ],
     topology: aftoryTopology,
-    images: [],
+    images: [
+      {
+        src: "/projects/aftory/customer-vulnerability.webp",
+        altKey: "projects.gallery.aftoryVulnerability",
+        captionKey: "projects.captions.aftoryVulnerability",
+        width: 1920,
+        height: 1080,
+      },
+      {
+        src: "/projects/aftory/remediation-campaign.webp",
+        altKey: "projects.gallery.aftoryCampaign",
+        captionKey: "projects.captions.aftoryCampaign",
+        width: 1920,
+        height: 1080,
+      },
+      {
+        src: "/projects/aftory/gap-planner.webp",
+        altKey: "projects.gallery.aftoryPlanner",
+        captionKey: "projects.captions.aftoryPlanner",
+        width: 1920,
+        height: 1080,
+      },
+      {
+        src: "/projects/aftory/alarm-drill.webp",
+        altKey: "projects.gallery.aftoryDrill",
+        captionKey: "projects.captions.aftoryDrill",
+        width: 1920,
+        height: 1080,
+      },
+      {
+        src: "/projects/aftory/scan-response.webp",
+        altKey: "projects.gallery.aftoryScan",
+        captionKey: "projects.captions.aftoryScan",
+        width: 1920,
+        height: 1080,
+      },
+    ],
   },
   {
     id: "homelab",

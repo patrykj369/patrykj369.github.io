@@ -662,6 +662,21 @@ describe("Portfolio app", () => {
     });
   });
 
+  it("describes the screens of Aftory in the preview", () => {
+    render(<App />);
+    const aftory = within(document.getElementById("aftory") as HTMLElement);
+    const screens = aftory.getByRole("list", { name: "Galeria projektu" });
+    expect(within(screens).getAllByRole("img")).toHaveLength(5);
+
+    fireEvent.click(
+      within(screens).getByRole("button", { name: /Planer luk$/ }),
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "Planer luk" }),
+    ).toHaveTextContent("Podajesz, ile czasu ma zespół");
+  });
+
   it("closes modal by close button, backdrop, and enlarged image click", async () => {
     render(<App />);
 

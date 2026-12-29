@@ -222,7 +222,19 @@
       "homeLabRackFront": "HomeLab rack plan, front view",
       "homeLabRackRear": "HomeLab rack plan, rear view",
       "portfolioPipeline": "Diagram of the CI/CD process of this page",
-      "portfolioRun": "Deployment of this page in GitHub Actions"
+      "portfolioRun": "Deployment of this page in GitHub Actions",
+      "aftoryVulnerability": "Vulnerability across customers",
+      "aftoryCampaign": "Remediation campaign",
+      "aftoryPlanner": "Gap planner",
+      "aftoryDrill": "Alarm drill",
+      "aftoryScan": "Answer to a customer scan"
+    },
+    "captions": {
+      "aftoryVulnerability": "Which installations are vulnerable, which are fixed, and where the vulnerable library is really running.",
+      "aftoryCampaign": "The state of every installation and its next step. A campaign cannot be closed while anything is missing.",
+      "aftoryPlanner": "You say how much time the team has, and Aftory picks the checks that will explain the most.",
+      "aftoryDrill": "Which customers a vulnerability in a chosen component would affect, here in Log4j.",
+      "aftoryScan": "Ready answers to a list of vulnerabilities sent by a customer. This is one of the newest features."
     },
     "pointLabels": {
       "goal": "Goal",

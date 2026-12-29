@@ -871,6 +871,35 @@ body {
   transform: scale(1.06);
 }
 
+/* Screens of an application: two large ones, then three in a row. */
+.gallery--titled {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: 1.25rem;
+}
+
+.gallery--titled li {
+  grid-column: span 2;
+}
+
+.gallery--titled li:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+/* A light screen needs an edge on the light sheet, a dark one on the dark. */
+.gallery--titled button {
+  border: 1px solid var(--line-strong);
+}
+
+.gallery--titled img {
+  aspect-ratio: 16 / 9;
+}
+
+.gallery--titled p {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
 /* Skills */
 .skill,
 .job {
@@ -1475,6 +1504,14 @@ body {
     gap: 0.5rem;
   }
 
+  .gallery--titled {
+    row-gap: 1rem;
+  }
+
+  .gallery--titled li {
+    grid-column: span 3;
+  }
+
   .gallery li:first-child:nth-last-child(odd) {
     grid-column: 1 / -1;
   }
@@ -1734,6 +1771,10 @@ body {
   line-height: 1.4;
   text-align: center;
   text-wrap: balance;
+}
+
+.viewer__caption strong {
+  display: block;
 }
 
 .viewer__caption small {

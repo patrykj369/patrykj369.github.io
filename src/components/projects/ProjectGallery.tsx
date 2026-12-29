@@ -31,10 +31,13 @@ export const ProjectGallery = ({ project }: ProjectGalleryProps) => {
     return null;
   }
 
+  // Pictures with a description also show their names under them.
+  const titled = project.images.some(({ captionKey }) => captionKey);
+
   return (
     <>
       <ul
-        className="gallery"
+        className={titled ? "gallery gallery--titled" : "gallery"}
         aria-label={t("projects.actions.projectGallery")}
         style={{ "--columns": project.images.length } as CSSProperties}
       >
@@ -61,6 +64,9 @@ export const ProjectGallery = ({ project }: ProjectGalleryProps) => {
                 }
               />
             </button>
+            {image.captionKey ? (
+              <p aria-hidden="true">{t(image.altKey)}</p>
+            ) : null}
           </li>
         ))}
       </ul>

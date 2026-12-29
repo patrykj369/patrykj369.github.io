@@ -12,8 +12,21 @@ import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
 import plTranslations from "./i18n/locales/pl.json";
-import { createFlight } from "./sky/flight";
-import { buildDrop, buildPlane, STRIDE } from "./sky/plane";
+import {
+  createFlight,
+  HEIGHT,
+  toWindow,
+  type Berth,
+  type Flight,
+  type Moment,
+} from "./sky/flight";
+import {
+  BOX,
+  buildContainer,
+  buildParachute,
+  buildPlane,
+  STRIDE,
+} from "./sky/plane";
 
 const collectLeafPaths = (
   value: unknown,
@@ -309,47 +322,98 @@ describe("Portfolio app", () => {
   });
 
   it("builds the aeroplane and its cargo from whole triangles", () => {
-    for (const vertices of [buildPlane(), buildDrop()]) {
+    for (const vertices of [buildPlane(), buildContainer(), buildParachute()]) {
       expect(vertices.length % (STRIDE * 3)).toBe(0);
       expect(vertices.every(Number.isFinite)).toBe(true);
     }
   });
 
-  it("drops the whole cargo in turn and changes it for a new project", () => {
-    const berth = {
+  describe("flight", () => {
+    const berth: Berth = {
       side: 0,
       up: 0,
       depth: 15,
       every: 2,
       wind: [0.1, 0.2, 0.3],
       spread: 1,
-    } as const;
-    const flight = createFlight();
-    const seen = new Map<readonly string[], Set<number>>();
-    const fly = (cargo: readonly string[], seconds: number) => {
+    };
+    const still: Moment = {
+      aspect: 1.8,
+      altitude: HEIGHT.last,
+      seconds: 0,
+      elapsed: 0.1,
+      steer: [0, 0],
+      fresh: false,
+    };
+    const [first, second] = [cargoOf(null), cargoOf("network")];
+    const fly = (
+      flight: Flight,
+      cargo: readonly string[],
+      seconds: number,
+      change: Partial<Moment> = {},
+      from = berth,
+    ) => {
+      let view = flight.fly(from, cargo, { ...still, ...change });
+      const seen = new Map<readonly string[], Set<number>>();
       for (let time = 0; time < seconds; time += 0.1) {
-        const view = flight.fly(berth, cargo, {
-          aspect: 1.8,
-          seconds: time,
-          elapsed: 0.1,
-          fresh: false,
-        });
+        view = flight.fly(from, cargo, { ...still, ...change, seconds: time });
         for (const drop of view.drops) {
           const labels = seen.get(drop.cargo) ?? new Set();
           seen.set(drop.cargo, labels.add(drop.label));
         }
       }
-      return flight.still(berth, cargo, 1.8);
+      return { view, seen };
     };
-    const [first, second] = [cargoOf(null), cargoOf("network")];
 
-    fly(first, 40);
-    expect(seen.get(first)?.size).toBe(first.length);
-    expect(seen.has(second)).toBe(false);
-    const { cargo, drops } = fly(second, 20);
-    expect(seen.get(second)?.size).toBe(second.length);
-    expect(cargo).toBe(second);
-    expect(drops.length).toBeGreaterThan(1);
+    it("drops the whole cargo in turn and changes it for a new project", () => {
+      const flight = createFlight();
+      const before = fly(flight, first, 40);
+      expect(before.seen.get(first)?.size).toBe(first.length);
+      expect(before.seen.has(second)).toBe(false);
+
+      const after = fly(flight, second, 20);
+      expect(after.seen.get(second)?.size).toBe(second.length);
+      expect(after.view.cargo).toBe(second);
+    });
+
+    it("lets a cut container fall and lie on the land", () => {
+      const flight = createFlight();
+      const { view } = fly(flight, first, 6);
+      const [drop] = view.drops;
+      const { x, y } = toWindow(drop.place, still.altitude, [0, 0]);
+      expect(flight.find(x, y, still, [0, 0], 0.02)).toBe(drop.id);
+
+      flight.cut(drop.id, still.aspect, false);
+      const falling = fly(flight, first, 0.3).view;
+      expect(falling.drops.some(({ id }) => id === drop.id)).toBe(false);
+      expect(falling.torn).toHaveLength(1);
+
+      const later = fly(flight, first, 6).view;
+      const lying = later.loose.filter(({ shadow }) => !shadow);
+      expect(later.torn).toHaveLength(0);
+      expect(lying).toHaveLength(1);
+      expect(lying[0].label).toBe(drop.label);
+      expect(lying[0].place[1]).toBeCloseTo(HEIGHT.ground + BOX.height / 2);
+    });
+
+    it("turns its wings after the reader", () => {
+      const roll = (steer: [number, number]) =>
+        fly(createFlight(), first, 5, { steer }).view.plane.roll;
+      expect(roll([0, 1])).toBeLessThan(roll([0, 0]) - 0.2);
+      expect(roll([0, -1])).toBeGreaterThan(roll([0, 0]) + 0.2);
+    });
+
+    it("lands the cargo at the end of the page", () => {
+      const { view } = fly(
+        createFlight(),
+        first,
+        40,
+        { altitude: HEIGHT.end },
+        { ...berth, up: 0.02, every: 1, wind: [0, 0.6, 0], zone: [-0.3, 0.3] },
+      );
+      const lying = view.loose.filter(({ shadow }) => !shadow);
+      expect(lying.length).toBeGreaterThan(2);
+    });
   });
 
   it("renders credentials and grouped courses", () => {

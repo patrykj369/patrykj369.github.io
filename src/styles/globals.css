@@ -1129,7 +1129,11 @@ body {
 
 .contact__view {
   max-width: none;
-  background: linear-gradient(transparent 52%, rgba(7, 26, 56, 0.72) 82%);
+  background: radial-gradient(
+    ellipse 62% 60% at 12% 100%,
+    rgba(7, 26, 56, 0.78) 45%,
+    transparent
+  );
 }
 
 .contact .statement {
@@ -1144,6 +1148,13 @@ body {
   margin-top: auto;
   padding-top: 5rem;
   font-size: 1rem;
+}
+
+@media (min-width: 1024px) {
+  /* The right side belongs to the containers on the land. */
+  .this-page {
+    max-width: 52%;
+  }
 }
 
 .this-page h3 {
@@ -1391,12 +1402,30 @@ body {
 
 /* On a narrow window the aeroplane flies below the text, so it stays bright. */
 @media (max-width: 1023px) {
+  /* The text ends above the open land, where the containers fall. */
+  .contact__view {
+    padding-bottom: 54svh;
+    background: linear-gradient(
+      transparent,
+      rgba(7, 26, 56, 0.5) 9rem,
+      rgba(7, 26, 56, 0.5) calc(100% - 68svh),
+      transparent calc(100% - 50svh)
+    );
+  }
+
   .sky__shade {
     background: linear-gradient(
       rgba(7, 26, 56, 0.6) 46%,
       rgba(7, 26, 56, 0.2) 62%,
       transparent 76%
     );
+  }
+}
+
+/* A phone held sideways has its text in the bright part of the sky. */
+@media (max-width: 1023px) and (max-height: 480px) {
+  .sky__shade {
+    background: linear-gradient(rgba(7, 26, 56, 0.66) 60%, transparent);
   }
 }
 

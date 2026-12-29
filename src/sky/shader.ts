@@ -3,9 +3,10 @@ attribute vec2 corner;
 void main() { gl_Position = vec4(corner, 0.0, 1.0); }`;
 
 /**
- * A sea of clouds seen from an aeroplane. One ray per pixel walks through
- * the cloud layer and collects light. Noise comes from a small texture, which
- * keeps the walk affordable on integrated graphics.
+ * A sea of clouds seen from an aeroplane, and the land when the eye is below
+ * it. One ray per pixel walks through the cloud layer and collects light.
+ * Noise comes from a small texture, which keeps the walk affordable on
+ * integrated graphics.
  */
 export const fragmentShader = `
 precision highp float;
@@ -18,6 +19,10 @@ uniform vec2 drift;
 // Distance up to which only the clouds are wanted, 0 for the whole sky.
 uniform float front;
 uniform float tilt;
+// Level of the land, how far the flight went over it, place of the runway.
+uniform float ground;
+uniform vec2 glide;
+uniform vec2 strip;
 uniform vec3 sun, sunColour, horizon, middle, zenith, shade, body, haze;
 uniform float disc, glow, stars;
 
@@ -32,9 +37,16 @@ float noise(vec3 p) {
   return mix(pair.x, pair.y, f.z);
 }
 
+float chance(vec2 cell) {
+  vec3 mixed = fract(vec3(cell.xyx) * vec3(0.1031, 0.103, 0.0973));
+  mixed += dot(mixed, mixed.yzx + 33.33);
+  return fract((mixed.x + mixed.y) * mixed.z);
+}
+
 float swell(vec3 p) {
   float level = noise(vec3(p.xz * 0.15 + vec2(4.0, 0.0) + drift * 0.27, 1.5)) * 1.9 - 2.36;
-  return level - p.y;
+  // From below the layer is thicker and has a soft bottom.
+  return altitude < LOW ? min(level + 0.55 - p.y, (p.y - LOW) * 1.3 - 0.4) : level - p.y;
 }
 
 float cloud(vec3 p) {
@@ -65,9 +77,7 @@ vec3 heaven(vec3 ray, vec3 light) {
   if (stars > 0.0) {
     vec2 field = ray.xy / (0.4 - ray.z) * 190.0;
     vec2 cell = floor(field);
-    vec3 mixed = fract(vec3(cell.xyx) * vec3(0.1031, 0.103, 0.0973));
-    mixed += dot(mixed, mixed.yzx + 33.33);
-    float seed = fract((mixed.x + mixed.y) * mixed.z);
+    float seed = chance(cell);
     float seen = step(0.978, seed);
     vec2 spot = 0.5 + 0.28 * vec2(fract(seed * 917.0) - 0.5, fract(seed * 331.0) - 0.5);
     float near = smoothstep(0.34, 0.0, length(fract(field) - spot));
@@ -77,16 +87,89 @@ vec3 heaven(vec3 ray, vec3 light) {
   return colour;
 }
 
+/** Fields, woods and a river, with towns after dark and a runway at the end. */
+vec3 land(vec3 eye, vec3 ray, vec3 light, vec3 air) {
+  float t = (ground - eye.y) / min(ray.y, -0.0004);
+  vec3 p = eye + ray * t;
+  vec2 g = p.xz + glide;
+  // Size of one pixel on the land, across and along the view.
+  vec2 dot2 = vec2(1.0, 1.0 / max(-ray.y, 0.002)) * t / (size.y * 1.15);
+
+  vec2 q = mat2(0.94, 0.34, -0.34, 0.94) * g / 7.0;
+  q += 0.5 * vec2(noise(vec3(q * 0.6, 3.0)), noise(vec3(q * 0.6, 9.0)));
+  vec2 field = floor(q), inner = fract(q);
+  float kind = chance(field), tone = chance(field + 31.0);
+  vec3 wood = vec3(0.09, 0.17, 0.12);
+  vec3 colour = kind < 0.45 ? vec3(0.24, 0.38, 0.18) : kind < 0.72 ? vec3(0.52, 0.49, 0.25) : kind < 0.88 ? vec3(0.36, 0.29, 0.2) : wood;
+  colour *= 0.8 + 0.4 * tone;
+  vec2 edge = min(inner, 1.0 - inner) * 7.0;
+  colour = mix(colour, wood, smoothstep(0.4, 0.12, min(edge.x, edge.y)) * 0.8);
+  colour = mix(colour, vec3(0.3, 0.33, 0.19), smoothstep(1.0, 9.0, dot2.y));
+  colour = mix(colour, wood, smoothstep(0.55, 0.62, noise(vec3(g * 0.05, 1.0))));
+  colour *= 0.72 + 0.56 * noise(vec3(p.xz * 2.3, 4.0));
+  vec3 lit = colour * (body * 1.15 + horizon * 0.3 + sunColour * 0.5 * (max(light.y, 0.0) + 0.16));
+  // One river per wide strip of land, it winds towards the horizon.
+  float bed = g.x + 46.0 * noise(vec3(g.y * 0.021, 0.5, 5.0)) + 9.0 * noise(vec3(g.y * 0.09, 4.5, 5.0));
+  float river = abs(mod(bed, 170.0) - 85.0);
+  float close = smoothstep(16.0, 5.0, eye.y - ground);
+  lit = mix(lit, mix(middle, horizon, 0.7) * 0.9, smoothstep(2.3 + dot2.x, 2.0 - dot2.x, river) * (1.0 - close));
+
+  // Towns.
+  vec2 street = floor(g / 1.4);
+  float town = smoothstep(0.52, 0.7, noise(vec3(g * 0.035, 2.0)));
+  vec2 lampSize = max(vec2(0.07), dot2 * 0.9);
+  float lamp = smoothstep(1.0, 0.0, length((fract(g / 1.4) - 0.5) * 1.4 / lampSize));
+  lamp *= step(1.0 - 0.55 * town - 0.01, chance(street + 7.0)) * min(1.0, 0.45 / lampSize.y);
+  lit += stars * lamp * vec3(1.0, 0.74, 0.42);
+
+  // The runway where the flight ends.
+  if (close > 0.0) {
+    vec2 way = normalize(vec2(-0.3, -1.0));
+    vec2 off = p.xz - strip;
+    float along = dot(off, way), across = dot(off, vec2(-way.y, way.x));
+    vec2 soft = max(dot2, vec2(0.012));
+    float begins = smoothstep(-0.2, 0.2, along);
+    float road = smoothstep(2.6 + soft.x, 2.6 - soft.x, abs(across)) * begins;
+    vec3 asphalt = (0.13 + 0.05 * noise(vec3(p.xz * 5.0, 8.0))) * (body * 1.2 + horizon * 0.4 + sunColour * 0.12);
+    lit = mix(lit, asphalt, road * close);
+    float stripe = smoothstep(0.1 + soft.x, 0.1 - soft.x, abs(across)) * step(fract(along / 4.0), 0.55) * step(3.0, along);
+    stripe += smoothstep(0.06 + soft.x, 0.06 - soft.x, abs(abs(across) - 2.35));
+    stripe += step(0.6, along) * step(along, 2.2) * step(abs(across), 2.0) * smoothstep(0.3, 0.2, abs(fract(across / 0.5) - 0.5));
+    vec3 white = vec3(0.85) * (body * 0.9 + horizon * 0.45 + sunColour * 0.25);
+    lit = mix(lit, white, clamp(stripe, 0.0, 1.0) * begins * close * 0.85);
+    vec2 bulb = vec2(abs(across) - 2.95, (fract(along / 2.6) - 0.5) * 2.6);
+    float shine = smoothstep(1.0, 0.1, length(bulb / max(vec2(0.1), dot2 * 1.7)));
+    lit += shine * begins * close * (0.25 + 1.25 * stars) * vec3(1.0, 0.84, 0.56);
+  }
+  return mix(lit, mix(haze, air, 0.65), 1.0 - exp(-0.0044 * t));
+}
+
+/** Hills on the horizon, higher as the eye comes down. */
+vec3 hills(vec3 behind, vec3 ray) {
+  float rise = smoothstep(34.0, 2.0, altitude - ground);
+  float turn = ray.x / -ray.z + glide.x * 0.0012;
+  float far = 0.012 + 0.075 * noise(vec3(turn * 5.0 + 3.0, 0.5, 6.0)) + 0.012 * noise(vec3(turn * 26.0, 3.5, 2.0));
+  float near = 0.004 + 0.05 * noise(vec3(turn * 8.0 + 40.0, 9.5, 4.0)) + 0.012 * noise(vec3(turn * 70.0, 1.5, 3.0));
+  vec3 slope = vec3(0.16, 0.24, 0.17) * (body + horizon * 0.3);
+  float pixel = 1.2 / size.y;
+  // Mist lies at their feet.
+  float foot = 0.45 * smoothstep(0.03, 0.0, ray.y);
+  behind = mix(behind, mix(slope, haze, 0.74 + 0.5 * foot), smoothstep(pixel, -pixel, ray.y - far * rise));
+  return mix(behind, mix(slope, haze, 0.42 + foot), smoothstep(pixel, -pixel, ray.y - near * rise));
+}
+
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * size) / size.y;
   vec3 eye = vec3(look.x * 0.6, altitude, 0.0);
   vec3 ray = normalize(vec3(uv.x + look.x * 0.05, uv.y + tilt, -1.15));
   vec3 light = normalize(sun);
+  bool below = altitude < LOW;
   vec3 sky = heaven(ray, light);
+  if (below) sky = ray.y < 0.0 ? land(eye, ray, light, sky) : hills(sky, ray);
 
   // Where the ray enters and leaves the cloud layer.
   float a = (TOP - eye.y) / ray.y, b = (LOW - eye.y) / ray.y;
-  float enter = max(min(a, b), 0.0), leave = min(max(a, b), 48.0);
+  float enter = max(min(a, b), 0.0), leave = min(max(a, b), below ? 70.0 : 48.0);
 
   if (front > 0.0) leave = min(leave, front / -ray.z);
 
@@ -98,14 +181,15 @@ void main() {
     for (int i = 0; i < 80; i++) {
       if (t > leave || cover > 0.98) break;
       vec3 p = eye + ray * t;
-      float stride = max(0.07, 0.024 * t);
+      float stride = below ? max(0.05, (leave - enter) / 40.0) : max(0.07, 0.024 * t);
       float density = cloud(p);
       if (density > 0.01) {
         float open = clamp((density - softCloud(p + light * 0.6)) * 1.15 + 0.42, 0.0, 1.0);
         float height = smoothstep(-2.3, 0.15, p.y);
         vec3 lit = mix(shade, body, height) + sunColour * open * open * (0.35 + 0.65 * height)
           * (0.75 + 0.6 * pow(max(dot(ray, light), 0.0), 6.0));
-        lit = mix(lit, haze, 1.0 - exp(-0.0032 * t * t));
+        if (below) lit += (horizon * 0.16 + sunColour * 0.3 * open) * (1.0 - height);
+        lit = mix(lit, haze, 1.0 - exp(-(below ? 0.0006 : 0.0032) * t * t));
         float alpha = 1.0 - exp(-density * stride * 9.0);
         colour += lit * alpha * (1.0 - cover);
         cover += alpha * (1.0 - cover);
@@ -113,7 +197,7 @@ void main() {
       t += stride * (density > 0.01 ? 1.0 : 1.5);
     }
   }
-  float far = eye.y > TOP ? smoothstep(0.0, 0.02, -ray.y) : 1.0;
+  float far = eye.y > TOP ? smoothstep(0.0, 0.02, -ray.y) : below ? smoothstep(62.0, 24.0, enter) : 1.0;
   colour = mix(front > 0.0 ? colour / max(cover, 0.001) : sky, colour / max(cover, 0.001), cover * far);
   // Bright light rolls off softly instead of clipping.
   vec3 over = max(colour - 0.82, 0.0);
@@ -133,11 +217,12 @@ void main() { gl_FragColor = texture2D(clouds, gl_FragCoord.xy / canvas); }`;
 /** The aeroplane and its cargo, seen by the same eye as the clouds. */
 export const bodyVertexShader = `
 precision highp float;
-attribute vec3 place, normal, tint, extra;
+attribute vec3 place, normal, tint;
+attribute vec4 extra;
 attribute vec2 cell;
 uniform vec3 spot, turns;
 uniform vec2 look, canvas, label;
-uniform float altitude, tilt, lens, open;
+uniform float altitude, tilt, lens, open, burst, bend, shadow;
 varying vec3 facing, paint, seen;
 varying vec2 at;
 varying float cloth, lamp;
@@ -153,6 +238,12 @@ void main() {
   // A closed parachute is a thin bundle just above the container.
   vec3 folded = vec3(place.x * 0.08, 0.32 + (place.y - 0.32) * 0.45, place.z * 0.08);
   vec3 p = mix(place, mix(folded, place, open), extra.y);
+  // Wings give way, and the pieces of a torn parachute fly apart.
+  p.y += extra.w * bend;
+  float piece = (extra.z + 0.5) * 0.5236;
+  p += burst * extra.y * vec3(cos(piece) * 1.5, 0.75 - 0.9 * burst, sin(piece) * 1.5);
+  p.y += burst * (1.0 - extra.y) * 0.8;
+  p.y *= 1.0 - shadow;
   seen = turn(p) + spot - vec3(look.x * 0.6, altitude, 0.0);
   float w = -seen.z;
   vec2 uv = seen.xy * lens - w * vec2(look.x * 0.05, tilt);
@@ -161,7 +252,7 @@ void main() {
   paint = tint;
   at = cell + label * extra.x;
   cloth = extra.y;
-  lamp = extra.z;
+  lamp = extra.z * (1.0 - extra.y);
 }`;
 
 export const bodyFragmentShader = `
@@ -169,7 +260,8 @@ precision highp float;
 uniform sampler2D atlas, veil;
 uniform vec2 canvas;
 uniform vec3 sun, sunColour, horizon, middle, body, haze;
-uniform float stars, altitude;
+uniform float stars, altitude, fade, shadow;
+uniform vec2 deep;
 varying vec3 facing, paint, seen;
 varying vec2 at;
 varying float cloth, lamp;
@@ -188,14 +280,15 @@ void main() {
   vec3 lit = around * 0.6 + sunColour * (1.1 * key + 0.62 * side) + 0.06;
   lit *= 1.0 - 0.3 * inside;
   // The moon is weak, so names stay readable after dark.
-  lit += stars * vec3(0.42, 0.35, 0.26) * (0.45 + 0.55 * side);
+  lit += stars * vec3(0.54, 0.46, 0.36) * (0.45 + 0.55 * side);
   vec3 colour = skin * lit;
   colour = mix(colour, vec3(1.0, 0.8, 0.48), lamp * smoothstep(0.1, 0.8, stars));
   colour = mix(colour, haze, 0.36 * (1.0 - exp(-0.0032 * dot(seen, seen))));
   vec3 over = max(colour - 0.82, 0.0);
   colour = min(colour, 0.82) + 0.18 * (1.0 - exp(-over / 0.18));
   // Deep in the clouds nothing is seen any more.
-  float left = smoothstep(-2.7, -1.5, seen.y + altitude);
+  float left = smoothstep(deep.x, deep.y, seen.y + altitude) * fade;
+  colour *= 1.0 - shadow;
   vec4 clouds = texture2D(veil, gl_FragCoord.xy / canvas);
   gl_FragColor = vec4(clouds.rgb + colour * (1.0 - clouds.a), 1.0) * left;
 }`;

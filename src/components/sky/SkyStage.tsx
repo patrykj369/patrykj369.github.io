@@ -3,7 +3,13 @@ import { cargoOf } from "../../data/cargo";
 import { projects } from "../../data/projects";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { Theme } from "../../hooks/useTheme";
-import { createFlight, type Berth } from "../../sky/flight";
+import {
+  createFlight,
+  HEIGHT,
+  type Berth,
+  type Flight,
+  type Moment,
+} from "../../sky/flight";
 import { blendPalettes, palettes, type Hour } from "../../sky/palettes";
 import { createSky } from "../../sky/sky";
 
@@ -23,7 +29,10 @@ const ends: Record<Theme, { home: Hour; contact: Hour }> = {
   dark: { home: "moonrise", contact: "sunrise" },
 };
 
-type Berths = Record<"home" | "project" | "approach" | "contact", Berth>;
+type Berths = Record<"home" | "project" | "contact" | "end", Berth>;
+
+/** Over the land it flies past, high enough for a slow descent. */
+const past = { side: 0, every: 0.9, wind: [0, 0.62, 0.02], spread: 0 } as const;
 
 /** Where the aeroplane flies in a window of each form. */
 const berths: Record<"wide" | "low" | "tall", Berths> = {
@@ -44,22 +53,8 @@ const berths: Record<"wide" | "low" | "tall", Berths> = {
       wind: [0.55, 0.16, 0.12],
       spread: 0,
     },
-    approach: {
-      side: 0.56,
-      up: -0.04,
-      depth: 15,
-      every: 3.4,
-      wind: [0.2, 0.19, 0.2],
-      spread: 1,
-    },
-    contact: {
-      side: 0.56,
-      up: -0.04,
-      depth: 15,
-      every: 3.4,
-      wind: [0.2, 0.19, 0.2],
-      spread: 1,
-    },
+    contact: { ...past, up: -0.04, depth: 17, zone: [0.2, 0.62] },
+    end: { ...past, up: -0.04, depth: 17, zone: [0.2, 0.62] },
   },
   // A phone held sideways has little sky between the texts.
   low: {
@@ -76,25 +71,11 @@ const berths: Record<"wide" | "low" | "tall", Berths> = {
       up: -0.06,
       depth: 20,
       every: 2.8,
-      wind: [0.2, 0.2, 0.2],
-      spread: 1,
+      wind: [0.55, 0.2, 0.12],
+      spread: 0,
     },
-    approach: {
-      side: 0.6,
-      up: -0.04,
-      depth: 20,
-      every: 2.8,
-      wind: [0.2, 0.2, 0.1],
-      spread: 1,
-    },
-    contact: {
-      side: 0.6,
-      up: -0.04,
-      depth: 20,
-      every: 2.8,
-      wind: [0.2, 0.2, 0.1],
-      spread: 1,
-    },
+    contact: { ...past, up: 0.06, depth: 20, zone: [0.2, 0.9] },
+    end: { ...past, up: 0.06, depth: 20, zone: [0.2, 0.9] },
   },
   tall: {
     home: {
@@ -113,25 +94,15 @@ const berths: Record<"wide" | "low" | "tall", Berths> = {
       wind: [0.1, 0.18, 0.36],
       spread: 1,
     },
-    approach: {
-      side: 0.1,
-      up: -0.1,
-      depth: 17,
-      every: 2.8,
-      wind: [0.1, 0.18, 0.36],
-      spread: 1,
-    },
-    // It flies away to leave the place to the text.
-    contact: {
-      side: 0.9,
-      up: 0.1,
-      depth: 17,
-      every: 0,
-      wind: [0.1, 0.18, 0.3],
-      spread: 0,
-    },
+    // It waits until the text is gone and the land is in sight.
+    contact: { ...past, up: 0.9, depth: 20, every: 0, zone: [0, 0] },
+    end: { ...past, up: 0.02, depth: 20, every: 1.9, zone: [-0.2, 0.12] },
   },
 };
+/** Where the runway starts, for the same windows. */
+const strips = { wide: [13.5, -9], low: [14, -9], tall: [4.4, -9] } as const;
+/** Speed over the land, to the left and towards the reader. */
+const GLIDE = [2.6, 0.7];
 /** Speed of the clouds, to the left and towards the reader. */
 const WIND = [0.24, 0.04];
 
@@ -178,29 +149,35 @@ const readScroll = (theme: Theme) => {
     // The mist opens once the heading above is in the deep part of the sky.
     clamp((height * 0.58 - places[0].top) / (height * 0.16)) *
     clamp((last.bottom - height * closing) / (height * 0.32));
+  const veil =
+    VEIL * (1 - Math.max(1 - clamp((dive - 0.3) * 1.55), inProjects, arrival));
+
+  // Down through the clouds, over the projects, and onto the land.
+  const way = clamp(
+    (height * 0.4 - places[0].top) / (last.bottom - places[0].top),
+  );
+  let altitude = HEIGHT.start - dive * 1.7 * (veil / VEIL);
+  if (places[0].top < height * 0.64) {
+    altitude = HEIGHT.first + (HEIGHT.last - HEIGHT.first) * way;
+  }
+  if (arrival > 0) {
+    altitude = HEIGHT.end + (HEIGHT.last - HEIGHT.end) * (1 - arrival) ** 2;
+  }
 
   const place = places.findLast(({ top }) => top < height * 0.6);
   let hour = place?.hour;
   // The aeroplane takes the cargo of a project before the reader gets there.
-  let berth: keyof typeof berths.wide = dive < 1 ? "home" : "project";
+  let berth: keyof Berths = dive < 1 ? "home" : "project";
   let cargo = place?.slug ?? (dive < 1 ? null : places[0].slug);
   hour ??= dive < 1 ? ends[theme].home : places[0].hour;
   if (last.bottom < height * 0.4) {
+    const rest = document.documentElement.scrollHeight - height;
     hour = ends[theme].contact;
-    berth = arrival > 0.35 ? "contact" : "approach";
+    berth = rest - window.scrollY < height * 0.3 ? "end" : "contact";
     cargo = null;
   }
 
-  return {
-    hour,
-    berth,
-    cargo,
-    dive,
-    arrival,
-    veil:
-      VEIL *
-      (1 - Math.max(1 - clamp((dive - 0.3) * 1.55), inProjects, arrival)),
-  };
+  return { hour, berth, cargo, dive, arrival, altitude, veil };
 };
 
 /**
@@ -209,6 +186,8 @@ const readScroll = (theme: Theme) => {
  */
 export const SkyStage = ({ theme }: { theme: Theme }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Survives a change of theme, with the containers that already fell.
+  const flightRef = useRef<Flight | null>(null);
   const [hour, setHour] = useState<Hour>(ends[theme].home);
   const [live, setLive] = useState(false);
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -228,11 +207,12 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     let drawnAt = 0;
     let slow = 0;
     let scrolledAt = -Infinity;
-    let altitude = 0.62;
+    let altitude = state.altitude;
+    const glide: [number, number] = [0, 0];
     let travel = window.scrollY;
     let fontReady = false;
     let seenAt = -Infinity;
-    const flight = createFlight();
+    const flight = (flightRef.current ??= createFlight());
     let look: [number, number] = [0, 0];
     let target: [number, number] = [0, 0];
 
@@ -245,21 +225,30 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       return Math.max(Math.min(budget, BUDGET.least), budget * MOVING);
     };
 
+    const formOf = (width: number, height: number) =>
+      height < 480 ? "low" : width < height ? "tall" : "wide";
+
     const flightAt = (now: number, width: number, height: number) => {
-      const form = height < 480 ? "low" : width < height ? "tall" : "wide";
-      const cargo = cargoOf(state.cargo);
+      const form = formOf(width, height);
       const aspect = width / height;
       const berth = fitted(berths[form][state.berth], form, aspect);
-      if (still) return flight.still(berth, cargo, aspect);
+      const cargo = cargoOf(state.cargo);
       const elapsed = now - seenAt;
       seenAt = now;
-      return flight.fly(berth, cargo, {
+      // The wings follow the mouse, and sway when the page moves.
+      const gust = Math.min(1, Math.max(-1, (window.scrollY - travel) / 260));
+      const moment: Moment = {
         aspect,
+        altitude,
         seconds: now / 1000,
         elapsed: Math.min(elapsed, 100) / 1000,
+        steer: [target[0], target[1] - gust * 0.8],
         // After a while behind the mist it flies in again.
         fresh: elapsed > 1500,
-      });
+      };
+      return still
+        ? flight.still(berth, cargo, moment)
+        : flight.fly(berth, cargo, moment);
     };
 
     const draw = (now: number, elapsed: number) => {
@@ -271,11 +260,13 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       );
       const ease = (seconds: number) =>
         still ? 1 : 1 - Math.exp(-Math.min(elapsed, 100) / 1000 / seconds);
-      const wanted = still
-        ? 0.62
-        : 0.62 - state.dive * 1.7 * (state.veil / VEIL);
-      altitude += (wanted - altitude) * ease(0.18);
+      altitude += (state.altitude - altitude) * ease(0.18);
       travel += (window.scrollY - travel) * ease(0.25);
+      if (!still && state.arrival === 0) {
+        const passed = Math.min(elapsed, 100) / 1000;
+        glide[0] += GLIDE[0] * passed;
+        glide[1] -= GLIDE[1] * passed;
+      }
       look = [
         look[0] + (target[0] - look[0]) * ease(0.6),
         look[1] + (target[1] - look[1]) * ease(0.6),
@@ -294,7 +285,9 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
           0.6 + seconds * WIND[0],
           -1 - seconds * WIND[1] - travel * 0.0006,
         ] as const,
-        altitude: altitude + look[1] * 0.12,
+        altitude,
+        glide,
+        strip: strips[formOf(width, height)],
         look,
         flight: veiled() || !fontReady ? null : flightAt(now, width, height),
       };
@@ -371,6 +364,35 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
         1 - (event.clientY / window.innerHeight) * 2,
       ];
     };
+    /** The container under the pointer, unless the page has something there. */
+    const findAt = (event: MouseEvent, least: number) => {
+      const { innerWidth: width, innerHeight: height } = window;
+      const covered =
+        !(event.target instanceof Element) ||
+        event.target.closest(
+          "a, button, summary, .sheet, .site-header, [role='dialog'], dialog",
+        );
+      if (covered || veiled() || !working) return null;
+      return flight.find(
+        (event.clientX - width / 2) / height,
+        0.5 - event.clientY / height,
+        { altitude },
+        look,
+        least / height,
+      );
+    };
+    const onAim = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const found = findAt(event, 14);
+      document.body.style.cursor = found === null ? "" : "pointer";
+    };
+    const onClick = (event: MouseEvent) => {
+      const found = findAt(event, 24);
+      if (found === null) return;
+      flight.cut(found, window.innerWidth / window.innerHeight, still);
+      document.body.style.cursor = "";
+      wake();
+    };
     const onLost = () => {
       working = false;
       setLive(false);
@@ -401,6 +423,8 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     window.addEventListener("scroll", onMove, { passive: true });
     window.addEventListener("resize", onScroll);
     window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointermove", onAim, { passive: true });
+    window.addEventListener("click", onClick);
     document.addEventListener("visibilitychange", wake);
     canvas.addEventListener("webglcontextlost", onLost);
     return () => {
@@ -409,6 +433,9 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       window.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointermove", onAim);
+      window.removeEventListener("click", onClick);
+      document.body.style.cursor = "";
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("webglcontextlost", onLost);
     };

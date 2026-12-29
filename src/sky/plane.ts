@@ -2,8 +2,8 @@ type Colour = readonly [number, number, number];
 type Point = readonly [number, number, number];
 type Pair = readonly [number, number];
 
-/** Floats per vertex: place 3, normal 3, texture 2, tint 3, label, cloth, lamp. */
-export const STRIDE = 14;
+/** Floats per vertex: place 3, normal 3, texture 2, tint 3, then 4 of `Vertex`. */
+export const STRIDE = 15;
 
 /** The texture is a grid of small pictures: names of the cargo, then paint. */
 const ATLAS = 1024;
@@ -31,7 +31,7 @@ const STEEL: Colour = [0.55, 0.62, 0.71];
 const DARK: Colour = [0.05, 0.08, 0.14];
 
 /** Size of a container, and where its parachute is above its middle. */
-const BOX = { length: 1.2, height: 0.56, width: 0.52 };
+export const BOX = { length: 1.2, height: 0.56, width: 0.52 };
 const CANOPY = { radius: 0.7, rim: 1.1, top: 1.54, gores: 12 };
 export const DROP_HEIGHT = CANOPY.top;
 
@@ -88,16 +88,19 @@ interface Vertex {
   label?: number;
   /** 1 opens with the parachute. */
   cloth?: number;
-  /** 1 shines after dark. */
+  /** 1 shines after dark. For cloth it is the number of its stripe. */
   lamp?: number;
+  /** How far this part of a wing goes up when the aeroplane turns. */
+  flap?: number;
 }
 
 const createMesh = () => {
   const out: number[] = [];
 
   const vertex = (place: Point, normal: Point, look: Vertex) => {
-    const { uv = FLAT, tint = WHITE, label = 0, cloth = 0, lamp = 0 } = look;
-    out.push(...place, ...normal, ...uv, ...tint, label, cloth, lamp);
+    const { uv = FLAT, tint = WHITE } = look;
+    const { label = 0, cloth = 0, lamp = 0, flap = 0 } = look;
+    out.push(...place, ...normal, ...uv, ...tint, label, cloth, lamp, flap);
   };
 
   /** A smooth skin over rings of points. `look` paints one tile of it. */
@@ -105,6 +108,7 @@ const createMesh = () => {
     rings: readonly (readonly Point[])[],
     look: (ring: number, step: number) => Vertex = () => ({}),
     uv?: (ring: number, step: number) => Pair,
+    flap?: (ring: number, step: number) => number,
   ) => {
     const last = rings.length - 1;
     const normals = rings.map((ring, at) => {
@@ -143,6 +147,7 @@ const createMesh = () => {
           vertex(rings[ring + r][step + s], normals[ring + r][step + s], {
             ...paint,
             uv: uv?.(ring + r, step + s) ?? paint.uv,
+            flap: flap?.(ring + r, step + s) ?? paint.flap,
           });
         }
       }
@@ -318,6 +323,14 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
       (ring, step) => ({
         tint: ring >= 6 ? NAVY : step > 5 && step < 12 ? WHITE : PEARL,
       }),
+      undefined,
+      // The end bends, and the flap behind it turns the other way.
+      (ring, step) => {
+        const part = stations[ring];
+        const behind = step < 3 || step > 15;
+        const flap = behind && ring > 3 && ring < 7 ? 0.3 : 0;
+        return side * (part ** 2 - flap);
+      },
     );
     // Small fin at its end.
     const tip = wing(1);
@@ -334,7 +347,7 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
           true,
         ),
       ),
-      () => ({ tint: ORANGE }),
+      () => ({ tint: ORANGE, flap: side }),
     );
 
     // Two engines under it.
@@ -365,6 +378,7 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
           }),
         ),
         (ring) => ({
+          flap: side * part ** 2,
           tint: ring < 2 ? DARK : ring === 2 ? PEARL : ring < 6 ? NAVY : STEEL,
         }),
       );
@@ -377,7 +391,10 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
         [x - 0.45 - back, y + up, z - 0.03],
         [x + 0.2 - back, y + up, z - 0.03],
       ];
-      block(strut(0.16, 0), strut(0.34, 0.12), { tint: PEARL });
+      block(strut(0.16, 0), strut(0.34, 0.12), {
+        tint: PEARL,
+        flap: side * part ** 2,
+      });
     }
 
     // Wheels are folded into this part.
@@ -441,9 +458,9 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
   return new Float32Array(out);
 };
 
-/** Vertices of a container under a parachute, its middle is at zero. */
-export const buildDrop = (): Float32Array<ArrayBuffer> => {
-  const { out, loft, tile, block } = createMesh();
+/** Vertices of a container, its middle is at zero. */
+export const buildContainer = (): Float32Array<ArrayBuffer> => {
+  const { out, tile, block } = createMesh();
   const [x, y, z] = [BOX.length / 2, BOX.height / 2, BOX.width / 2];
   const plate = (up: number): [Point, Point, Point, Point] => [
     [-x, up, z],
@@ -471,7 +488,14 @@ export const buildDrop = (): Float32Array<ArrayBuffer> => {
     );
   }
 
-  // Canopy: every other stripe has the colour of the container.
+  return new Float32Array(out);
+};
+
+/** Vertices of the parachute and its lines, for a container at zero. */
+export const buildParachute = (): Float32Array<ArrayBuffer> => {
+  const { out, loft, tile } = createMesh();
+  const [x, y, z] = [BOX.length / 2, BOX.height / 2, BOX.width / 2];
+  // Every other stripe has the colour of the container.
   const { radius, rim, top, gores } = CANOPY;
   const parts = 3;
   const around = gores * parts;
@@ -491,8 +515,8 @@ export const buildDrop = (): Float32Array<ArrayBuffer> => {
     }),
     (_, step) =>
       Math.floor(step / parts) % 2
-        ? { uv: EDGE, label: 1, cloth: 1 }
-        : { cloth: 1 },
+        ? { uv: EDGE, label: 1, cloth: 1, lamp: Math.floor(step / parts) }
+        : { cloth: 1, lamp: Math.floor(step / parts) },
   );
 
   // Lines from the edge of the canopy to the corners of the container.
@@ -520,7 +544,12 @@ export const buildDrop = (): Float32Array<ArrayBuffer> => {
           [high[0] + w, high[1], high[2] + d],
           [high[0] - w, high[1], high[2] - d],
         ],
-        [rope, rope, { ...rope, cloth: 1 }, { ...rope, cloth: 1 }],
+        [
+          rope,
+          rope,
+          { ...rope, cloth: 1, lamp: gore },
+          { ...rope, cloth: 1, lamp: gore },
+        ],
       );
     }
   }

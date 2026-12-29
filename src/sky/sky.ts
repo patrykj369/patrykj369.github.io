@@ -1,6 +1,13 @@
 import type { Palette } from "./palettes";
-import { EYE, type Body, type FlightView } from "./flight";
-import { buildDrop, buildPlane, labelAt, paintCargo, STRIDE } from "./plane";
+import { EYE, HEIGHT, type Body, type FlightView } from "./flight";
+import {
+  buildContainer,
+  buildParachute,
+  buildPlane,
+  labelAt,
+  paintCargo,
+  STRIDE,
+} from "./plane";
 import {
   bodyFragmentShader,
   bodyVertexShader,
@@ -16,6 +23,9 @@ export interface SkyView {
   /** How far the clouds have moved, in x and z. */
   drift: readonly [number, number];
   altitude: number;
+  /** How far the flight went over the land, and where the runway starts. */
+  glide: readonly [number, number];
+  strip: readonly [number, number];
   look: readonly [number, number];
   /** Null when mist hides the aeroplane, then the canvas stays small. */
   flight: FlightView | null;
@@ -223,7 +233,8 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
     return { buffer, count: vertices.length / STRIDE };
   };
   const planeShape = createShape(buildPlane());
-  const dropShape = createShape(buildDrop());
+  const boxShape = createShape(buildContainer());
+  const clothShape = createShape(buildParachute());
 
   const bindShape = ({ buffer }: { buffer: WebGLBuffer }) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -233,7 +244,7 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
       ["normal", 3],
       ["cell", 2],
       ["tint", 3],
-      ["extra", 3],
+      ["extra", 4],
     ] as const) {
       const index = solid.attribute(name);
       gl.enableVertexAttribArray(index);
@@ -242,17 +253,21 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
     }
   };
 
+  type Shape = ReturnType<typeof createShape>;
   const drawBody = (
+    { count }: Shape,
     { place, course, roll, pitch }: Body,
-    count: number,
-    label = 0,
-    open = 1,
+    { label = 0, open = 1, burst = 0, bend = 0, shadow = 0, fade = 1 } = {},
   ) => {
     solid.set({
       spot: place,
       turns: [course, roll, pitch],
       label: labelAt(label),
       open,
+      burst,
+      bend,
+      shadow,
+      fade,
     });
     gl.drawArrays(gl.TRIANGLES, 0, count);
   };
@@ -268,6 +283,8 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
     prepare: bindAtlas,
     draw: (view, clouds, whole) => {
       const { palette, time, drift, altitude, look, flight } = view;
+      // From above the clouds, or from below them.
+      const above = altitude > -3;
       const { tilt, lens } = EYE;
       const [width, height] = flight ? whole : clouds;
       if (canvas.width !== width || canvas.height !== height) {
@@ -286,6 +303,9 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
         drift,
         altitude,
         tilt,
+        ground: HEIGHT.ground,
+        glide: view.glide,
+        strip: view.strip,
         front: 0,
       });
       if (flight) bindClouds(clouds[0], clouds[1]);
@@ -298,7 +318,11 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
       bindVeil(clouds[0], clouds[1]);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      const low = flight.drops.filter(({ place }) => place[1] < 0.9);
+      const low = above
+        ? [...flight.drops, ...flight.loose].filter(
+            ({ place }) => place[1] < 0.9 && place[1] > -4,
+          )
+        : [];
       if (low.length > 0) {
         const depths = low.map(({ place }) => -place[2]);
         const edges = low.map(({ place: [x, , z] }) => {
@@ -344,17 +368,44 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
       gl.useProgram(solid.program);
       solid.unit("veil", 2);
       solid.unit("atlas", 3);
-      solid.set({ ...palette, canvas: whole, look, altitude, tilt, lens });
+      solid.set({
+        ...palette,
+        canvas: whole,
+        look,
+        altitude,
+        tilt,
+        lens,
+        // Between these heights the clouds hide everything.
+        deep: above ? [-2.7, -1.5] : [HEIGHT.ground - 9, HEIGHT.ground - 8],
+      });
       bindAtlas(flight.cargo);
       bindShape(planeShape);
-      drawBody(flight.plane, planeShape.count);
-      bindShape(dropShape);
-      // The far ones first, so a sinking one lets them through.
-      for (const drop of [...flight.drops].sort(
-        (a, b) => a.place[2] - b.place[2],
+      drawBody(planeShape, flight.plane, { bend: flight.bend });
+
+      // The far ones first, so one that fades lets them through.
+      const far = (a: Body, b: Body) => a.place[2] - b.place[2];
+      bindShape(boxShape);
+      for (const { shadow, ...item } of [...flight.loose].sort(
+        (a, b) => Number(b.shadow) - Number(a.shadow) || far(a, b),
       )) {
+        bindAtlas(item.cargo);
+        drawBody(boxShape, item, { ...item, shadow: Number(shadow) });
+      }
+      for (const drop of [...flight.drops].sort(far)) {
         bindAtlas(drop.cargo);
-        drawBody(drop, dropShape.count, drop.label, drop.open);
+        bindShape(boxShape);
+        drawBody(boxShape, drop, { label: drop.label });
+        bindShape(clothShape);
+        drawBody(clothShape, drop, { label: drop.label, open: drop.open });
+      }
+      bindShape(clothShape);
+      for (const item of [...flight.torn].sort(far)) {
+        bindAtlas(item.cargo);
+        drawBody(clothShape, item, {
+          label: item.label,
+          burst: item.part,
+          fade: 1 - item.part,
+        });
       }
       gl.disable(gl.BLEND);
     },

@@ -100,6 +100,21 @@ export const palettes = {
     haze: [0.84, 0.5, 0.42],
     stars: 0.35,
   },
+  twilight: {
+    ...day,
+    // The sun is down, so its disc is smaller than a pixel.
+    sun: [-0.4, -0.05, -1],
+    sunColour: [0.86, 0.5, 0.5],
+    disc: 5_000_000,
+    glow: 0.16,
+    horizon: [0.34, 0.36, 0.56],
+    middle: [0.055, 0.15, 0.37],
+    zenith: [0.008, 0.03, 0.11],
+    shade: [0.025, 0.06, 0.16],
+    body: [0.15, 0.24, 0.44],
+    haze: [0.29, 0.33, 0.52],
+    stars: 0.45,
+  },
   night,
   moonrise: {
     ...night,
@@ -171,6 +186,20 @@ export const palettes = {
     body: [0.27, 0.32, 0.5],
     haze: [0.56, 0.47, 0.54],
     stars: 0.4,
+  },
+  daybreak: {
+    ...night,
+    sun: [-0.42, 0.015, -1],
+    sunColour: [1, 0.6, 0.46],
+    disc: 9000,
+    glow: 0.28,
+    horizon: [0.84, 0.5, 0.48],
+    middle: [0.19, 0.27, 0.53],
+    zenith: [0.02, 0.065, 0.2],
+    shade: [0.07, 0.11, 0.25],
+    body: [0.34, 0.34, 0.52],
+    haze: [0.76, 0.48, 0.48],
+    stars: 0.2,
   },
 } satisfies Record<string, Palette>;
 

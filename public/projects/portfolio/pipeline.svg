@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">CI/CD of patrykjablonski.cloud</title>
+  <desc id="desc">deploy-prod.yml starts ci.yml after a push, by hand and for a pull request. When every check passes, cd.yml builds the page and deploys it to GitHub Pages. A pull request stops after ci.yml.</desc>
+  <rect width="1200" height="900" fill="#ffffff"/>
+  <g font-family="Hanken Grotesk, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <text x="60" y="72" font-size="32" font-weight="700" fill="#0b1f3f" text-anchor="start">deploy-prod.yml</text>
+    <rect x="60" y="104" width="340" height="84" rx="18" fill="#eef4fd" stroke="#b9cbe8" stroke-width="2"/>
+    <text x="230" y="155" font-size="25" font-weight="650" fill="#0b1f3f" text-anchor="middle">push</text>
+    <rect x="430" y="104" width="340" height="84" rx="18" fill="#eef4fd" stroke="#b9cbe8" stroke-width="2"/>
+    <text x="600" y="155" font-size="25" font-weight="650" fill="#0b1f3f" text-anchor="middle">workflow_dispatch</text>
+    <rect x="800" y="104" width="340" height="84" rx="18" fill="#fff7ee" stroke="#e8903a" stroke-width="2"/>
+    <text x="970" y="155" font-size="25" font-weight="650" fill="#0b1f3f" text-anchor="middle">pull_request</text>
+    <path d="M230 196 L230 250" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M222 241 L230 250 L238 241" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M600 196 L600 250" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M592 241 L600 250 L608 241" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M970 196 L970 250" fill="none" stroke="#d9771c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M962 241 L970 250 L978 241" fill="none" stroke="#d9771c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="60" y="262" width="1080" height="214" rx="22" fill="#f6f9fe" stroke="#b9cbe8" stroke-width="2"/>
+    <text x="92" y="312" font-size="28" font-weight="700" fill="#1d4fae" text-anchor="start">ci.yml</text>
+    <text x="1108" y="312" font-size="24" font-weight="500" fill="#4a5b78" text-anchor="end">Quality checks</text>
+    <rect x="92.0" y="344" width="150" height="96" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="167.0" y="400" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">npm ci</text>
+    <rect x="265.2" y="344" width="150" height="96" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="340.2" y="400" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">Prettier</text>
+    <path d="M245.0 392 L261.2 392" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M252.2 384 L261.2 392 L252.2 400" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="438.4" y="344" width="150" height="96" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="513.4" y="400" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">ESLint</text>
+    <path d="M418.2 392 L434.4 392" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M425.4 384 L434.4 392 L425.4 400" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="611.6" y="344" width="150" height="96" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="686.6" y="400" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">Vitest</text>
+    <path d="M591.4 392 L607.6 392" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M598.6 384 L607.6 392 L598.6 400" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="784.8" y="344" width="150" height="96" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="859.8" y="400" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">Vite build</text>
+    <path d="M764.6 392 L780.8 392" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M771.8 384 L780.8 392 L771.8 400" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="958.0" y="344" width="150" height="96" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="1033.0" y="400" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">npm audit</text>
+    <path d="M937.8 392 L954.0 392" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M945.0 384 L954.0 392 L945.0 400" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M415 484 L415 550" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M407 541 L415 550 L423 541" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="437" y="527" font-size="22" font-weight="500" fill="#4a5b78" text-anchor="start">needs: ci</text>
+    <path d="M970 484 L970 512" fill="none" stroke="#d9771c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M936 512 L1004 512" fill="none" stroke="#d9771c" stroke-width="5" stroke-linecap="round"/>
+    <text x="916" y="520" font-size="22" font-weight="600" fill="#a5540d" text-anchor="end">pull_request</text>
+    <rect x="60" y="562" width="1080" height="190" rx="22" fill="#f6f9fe" stroke="#b9cbe8" stroke-width="2"/>
+    <text x="92" y="612" font-size="28" font-weight="700" fill="#1d4fae" text-anchor="start">cd.yml</text>
+    <rect x="92" y="636" width="150" height="84" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="167.0" y="686" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">npm ci</text>
+    <rect x="273.5" y="636" width="160" height="84" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="353.5" y="686" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">Vite build</text>
+    <path d="M245.0 678 L269.5 678" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M260.5 670 L269.5 678 L260.5 686" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="465.0" y="636" width="210" height="84" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="570.0" y="686" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">Pages artifact</text>
+    <path d="M436.5 678 L461.0 678" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M452.0 670 L461.0 678 L452.0 686" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="706.5" y="636" width="220" height="84" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="816.5" y="686" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">OpenID Connect</text>
+    <path d="M678.0 678 L702.5 678" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M693.5 670 L702.5 678 L693.5 686" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="958.0" y="636" width="150" height="84" rx="16" fill="#ffffff" stroke="#2563c9" stroke-width="2"/>
+    <text x="1033.0" y="686" font-size="23" font-weight="600" fill="#0b1f3f" text-anchor="middle">Deploy</text>
+    <path d="M929.5 678 L954.0 678" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M945.0 670 L954.0 678 L945.0 686" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M1033 760 L1033 800" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M1025 791 L1033 800 L1041 791" fill="none" stroke="#2563c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="700" y="812" width="440" height="64" rx="32" fill="#1d4fae" stroke="#1d4fae" stroke-width="2"/>
+    <text x="920" y="853" font-size="26" font-weight="650" fill="#ffffff" text-anchor="middle">patrykjablonski.cloud</text>
+    <text x="60" y="853" font-size="24" font-weight="500" fill="#4a5b78" text-anchor="start">GitHub Actions + GitHub Pages</text>
+  </g>
+</svg>

@@ -157,6 +157,15 @@
         "next": "The next stages are Infrastructure as Code, Jenkins, K3s and GitOps with Argo CD. Architecture decisions and procedures are documented in the repository."
       }
     },
+    "portfolio": {
+      "title": "DevOps Portfolio (This page)",
+      "tagline": "The page you are looking at, with a complete CI/CD process in GitHub Actions.",
+      "points": {
+        "goal": "A portfolio that is a DevOps project itself. Every change in the code takes the same automated way to production.",
+        "solution": "The main workflow joins two separate ones: CI and CD. CI checks formatting, code, tests, the build and vulnerabilities in dependencies. Only when everything passes, CD builds the page again and publishes it to GitHub Pages, without stored passwords.",
+        "result": "A mistake stops before production, and a correct change gets there after the merge without manual steps."
+      }
+    },
     "topology": {
       "label": "Parts of the drawing: {{name}}",
       "resources": {
@@ -189,7 +198,15 @@
         "labKubernetes": "Planned: a Kubernetes cluster for development and test environments.",
         "labArgo": "Planned: GitOps deployments synchronized with the repository.",
         "labSwitch": "The switch that connects both hosts to the rest of the wired network.",
-        "labRouter": "Planned: a new router, network segmentation and remote access through a VPN."
+        "labRouter": "Planned: a new router, network segmentation and remote access through a VPN.",
+        "portfolioWorkflow": "The main workflow. It starts after a change in main, for a pull request and on demand. A newer run cancels an older one.",
+        "portfolioCi": "Quality checks: Prettier, ESLint, tests, the build and an audit of dependencies. One failure is enough to keep the deployment from starting.",
+        "portfolioTests": "Tests of the interface, including both languages, the menu, the gallery, the themes and the aeroplane.",
+        "portfolioAudit": "Stops the deployment when a production dependency has a vulnerability of high or critical severity.",
+        "portfolioCd": "Builds the page in a clean environment, stores the result as an artifact and publishes it. It does not run for a pull request.",
+        "portfolioOidc": "A short-lived token with which the workflow proves its identity when it publishes. No stored passwords or keys are needed for that.",
+        "portfolioPages": "Serves the finished files of the page at patrykjablonski.cloud.",
+        "portfolioDependabot": "Looks for newer versions of dependencies and actions every week. Each of its proposals goes through the same CI."
       },
       "title": "Parts",
       "planned": "planned"
@@ -203,7 +220,9 @@
       "networkLabApplyInfra": "Infrastructure deployment view for Azure Network Infrastructure Lab",
       "homeLabOverview": "Target architecture of the HomeLab platform",
       "homeLabRackFront": "HomeLab rack plan, front view",
-      "homeLabRackRear": "HomeLab rack plan, rear view"
+      "homeLabRackRear": "HomeLab rack plan, rear view",
+      "portfolioPipeline": "Diagram of the CI/CD process of this page",
+      "portfolioRun": "Deployment of this page in GitHub Actions"
     },
     "pointLabels": {
       "goal": "Goal",

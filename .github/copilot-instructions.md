@@ -471,11 +471,12 @@ Wymagania obowiązujące przy kolejnych zmianach:
 15. Marka w nagłówku to `PJ / AZURE DEVOPS`.
 16. Etykieta hero to `AZURE CLOUD • DEVOPS • SYSTEMS`.
 17. Sekcja projektów ma nazywać się `Projekty` oraz `Projects`.
-18. Portfolio zawiera cztery projekty:
+18. Portfolio zawiera pięć projektów:
     - `Azure Terraform Docker Guestbook`,
     - `Azure Network Infrastructure Lab` z repozytorium `https://github.com/patrykj369/zis-azure-terraform`,
     - `Aftory` z repozytorium `https://github.com/patrykj369/aftory`,
-    - `HomeLab` z repozytorium `https://github.com/patrykj369/homelab`.
+    - `HomeLab` z repozytorium `https://github.com/patrykj369/homelab`,
+    - `DevOps Portfolio`, czyli ta strona, z repozytorium `https://github.com/patrykj369/patrykj369.github.io`. Opis i schemat `public/projects/portfolio/pipeline.svg` mają się zgadzać z plikami w `.github/workflows`.
 19. Drugi projekt jest projektem dydaktycznym przygotowanym dla studentów zarządzania infrastrukturą sieciową.
 20. Galeria projektu Guestbook jest domyślnie ukryta i rozwija cztery małe kafelki.
 21. Powiększenie obrazu działa w dostępnym modalu zajmującym niemal cały ekran.

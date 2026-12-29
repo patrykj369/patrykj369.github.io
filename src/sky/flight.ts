@@ -481,7 +481,9 @@ export const createFlight = () => {
   const plunge = (item: Plunge, elapsed: number, moment: Moment) => {
     const { place, speed, calm } = item;
     const before: Point = [...place];
-    speed[1] = Math.max(-24, speed[1] - GRAVITY * elapsed);
+    // Out of the hand it drops faster, so stacking does not mean waiting.
+    const pull = GRAVITY * (calm ? 1.7 : 1);
+    speed[1] = Math.max(-24, speed[1] - pull * elapsed);
     for (const axis of [0, 1, 2] as const) {
       place[axis] += speed[axis] * elapsed;
     }

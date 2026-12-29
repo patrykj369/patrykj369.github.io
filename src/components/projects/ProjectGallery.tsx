@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { PortfolioProject } from "../../data/projects";
 import { ProjectImageModal } from "./ProjectImageModal";
@@ -18,7 +18,11 @@ export const ProjectGallery = ({ project }: ProjectGalleryProps) => {
 
   return (
     <>
-      <ul className="gallery" aria-label={t("projects.actions.projectGallery")}>
+      <ul
+        className="gallery"
+        aria-label={t("projects.actions.projectGallery")}
+        style={{ "--columns": project.images.length } as CSSProperties}
+      >
         {project.images.map((image, index) => (
           <li key={image.src}>
             <button
@@ -35,6 +39,11 @@ export const ProjectGallery = ({ project }: ProjectGalleryProps) => {
                 width={image.width}
                 height={image.height}
                 loading="lazy"
+                style={
+                  image.focus
+                    ? ({ "--focus": image.focus } as CSSProperties)
+                    : undefined
+                }
               />
             </button>
           </li>

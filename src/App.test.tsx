@@ -224,12 +224,76 @@ describe("Portfolio app", () => {
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("closes the mobile menu with a touch outside of the panel", () => {
+    render(<App />);
+    const menuButton = screen.getByRole("button", { name: "Otwórz menu" });
+    fireEvent.click(menuButton);
+    expect(document.body.style.overflow).toBe("hidden");
+
+    fireEvent.click(document.querySelector(".menu") as HTMLElement);
+    expect(menuButton).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(document.querySelector(".menu")?.parentElement as Element);
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  describe("in a narrow window", () => {
+    const { matchMedia } = window;
+
+    beforeEach(() => {
+      window.matchMedia = (query) => ({
+        ...matchMedia(query),
+        matches: query.includes("max-width"),
+      });
+    });
+
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+    });
+
+    it("offers one button with the other language", async () => {
+      render(<App />);
+      const button = screen.getByRole("button", {
+        name: "EN, przełącz na angielski",
+      });
+
+      fireEvent.click(button);
+      await waitFor(() => {
+        expect(document.documentElement.lang).toBe("en");
+      });
+      expect(button).toHaveAccessibleName("PL, switch to Polish");
+    });
+
+    it("enlarges a picture instead of closing it", () => {
+      render(<App />);
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /^Powiększ grafikę:/ })[0],
+      );
+      const dialog = screen.getByRole("dialog");
+      const picture = within(dialog).getByRole("button", {
+        name: "Powiększ grafikę",
+      });
+
+      fireEvent.click(picture);
+      expect(picture).toHaveAttribute("aria-pressed", "true");
+      expect(dialog).toBeInTheDocument();
+    });
+  });
+
+  it("does not leave one-letter words at the end of a line in Polish", () => {
+    expect(i18n.t("credentials.title", { lng: "pl" })).toBe(
+      "Certyfikaty i\u00a0ukończone kursy",
+    );
+    expect(i18n.t("academic.title", { lng: "en" })).not.toContain("\u00a0");
+  });
+
   it("renders credentials and grouped courses", () => {
     render(<App />);
 
     expect(
       screen.getByRole("heading", {
-        name: "Certyfikaty i ukończone kursy",
+        name: /^Certyfikaty i\sukończone kursy$/,
       }),
     ).toBeInTheDocument();
     expect(
@@ -285,34 +349,24 @@ describe("Portfolio app", () => {
     });
 
     fireEvent.click(imageButtons[0]);
-    const closeButtons = screen.getAllByRole("button", {
-      name: "Zamknij podgląd",
-    });
-    fireEvent.click(
-      closeButtons.find((button) =>
-        button.className.includes("fixed right-4 top-4"),
-      ) as HTMLElement,
-    );
+    expect(
+      screen.getAllByRole("button", { name: "Zamknij podgląd" }),
+    ).toHaveLength(3);
+    fireEvent.click(document.querySelector(".viewer__close") as HTMLElement);
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     fireEvent.click(imageButtons[0]);
     fireEvent.click(
-      document.querySelector(
-        '[role="dialog"] > button.relative.z-\\[10001\\]',
-      ) as HTMLElement,
+      document.querySelector(".viewer__image button") as HTMLElement,
     );
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     fireEvent.click(imageButtons[0]);
-    fireEvent.click(
-      document.querySelector(
-        '[role="dialog"] > button.absolute.inset-0',
-      ) as HTMLElement,
-    );
+    fireEvent.click(document.querySelector(".viewer__backdrop") as HTMLElement);
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -438,10 +492,10 @@ describe("Portfolio app", () => {
 
   it("opens the short CV and closes it", () => {
     render(<App />);
-    const trigger = screen.getByRole("button", { name: "CV w skrócie" });
+    const trigger = screen.getByRole("button", { name: /^CV w\sskrócie$/ });
 
     fireEvent.click(trigger);
-    const dialog = screen.getByRole("dialog", { name: "CV w skrócie" });
+    const dialog = screen.getByRole("dialog", { name: /^CV w\sskrócie$/ });
     expect(within(dialog).getAllByText(/OPTIDATA/)).toHaveLength(2);
     expect(
       within(dialog).getByRole("button", { name: "Drukuj lub zapisz PDF" }),

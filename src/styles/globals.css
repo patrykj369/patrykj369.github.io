@@ -8,6 +8,9 @@
   --surface: rgba(240, 246, 252, 0.95);
   --gutter: clamp(1.25rem, 3.6vw, 4rem);
   --header: 4.75rem;
+  /* Empty sky between the start and the first text, and before the end. */
+  --descent: 38vh;
+  --climb: 70vh;
   --dive: 0;
   --arrival: 0;
   --veil: 0;
@@ -77,7 +80,7 @@ body {
   margin: 0;
   min-width: 320px;
   font-family: "Hanken Grotesk Variable", system-ui, sans-serif;
-  font-size: 1.125rem;
+  font-size: clamp(1.0625rem, 0.9rem + 0.15vw, 1.125rem);
   line-height: 1.55;
   color: var(--text);
   background: var(--mist);
@@ -139,7 +142,7 @@ body {
   background: linear-gradient(rgba(7, 26, 56, 0.55) 28%, transparent 64%);
 }
 
-/* Type */
+/* Type. Reaches its full size at 2K, so smaller screens keep the same air. */
 .wrap {
   width: 100%;
   max-width: 120rem;
@@ -148,7 +151,7 @@ body {
 }
 
 .heading {
-  font-size: clamp(2.75rem, 7.2vw, 7rem);
+  font-size: clamp(2.625rem, 1.2rem + 3.75vw, 7rem);
   font-weight: 300;
   line-height: 0.98;
   letter-spacing: -0.045em;
@@ -156,7 +159,7 @@ body {
 }
 
 .statement {
-  font-size: clamp(2rem, 4vw, 3.75rem);
+  font-size: clamp(1.875rem, 1.1rem + 1.7vw, 3.75rem);
   font-weight: 300;
   line-height: 1.08;
   letter-spacing: -0.035em;
@@ -165,7 +168,7 @@ body {
 
 .lead {
   max-width: 36rem;
-  font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
+  font-size: clamp(1.125rem, 0.9rem + 0.4vw, 1.5rem);
   line-height: 1.4;
   text-wrap: pretty;
 }
@@ -218,7 +221,7 @@ body {
 }
 
 .block {
-  padding-block: clamp(5rem, 11vw, 10rem) 0;
+  padding-block: clamp(5rem, 1.5rem + 5.4vw, 10rem) 0;
 }
 
 .section-head {
@@ -261,6 +264,7 @@ body {
 .site-header__home {
   font-size: 1.125rem;
   font-weight: 700;
+  line-height: 2.75rem;
   white-space: nowrap;
 }
 
@@ -293,7 +297,7 @@ body {
   margin-left: auto;
 }
 
-@media (min-width: 1360px) {
+@media (min-width: 1180px) {
   .site-header__nav {
     display: flex;
   }
@@ -307,6 +311,13 @@ body {
   }
 }
 
+@media (min-width: 1180px) and (max-width: 1359px) {
+  .site-header__nav a {
+    padding-inline: 0.45rem;
+    font-size: 0.9375rem;
+  }
+}
+
 @media (max-width: 560px) {
   .site-header {
     gap: 0.25rem;
@@ -316,25 +327,84 @@ body {
     display: none;
   }
 
+  .site-header__tools {
+    gap: 0;
+    margin-right: -13px;
+  }
+
   .site-header__tools button {
-    min-width: 40px;
-    padding-inline: 0.5rem;
+    width: 44px;
+    padding-inline: 0;
+  }
+}
+
+/* Menu of narrow windows */
+.menu {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: min(100vw - 1.5rem, 24rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  background: var(--mist);
+}
+
+.menu__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.menu__links {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.menu__link {
+  padding: 0.6rem 1rem;
+  border-radius: 24px;
+  font-size: 1.1875rem;
+}
+
+.menu__link:hover {
+  background: var(--pill);
+}
+
+.menu__link[aria-current] {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+@media (max-height: 480px) {
+  .menu {
+    width: min(100vw - 1.5rem, 34rem);
+  }
+
+  .menu__links {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
 /* Start: the view stays while the page descends into the clouds. */
-.home {
-  height: 138vh;
+.home::after {
+  display: block;
+  height: var(--descent);
+  content: "";
 }
 
 .home__view {
+  --rise: 7vh;
+
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
-  padding: calc(var(--header) + 7vh) var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
+  padding: calc(var(--header) + var(--rise)) var(--gutter)
+    clamp(1.5rem, 4vh, 2.75rem);
   opacity: clamp(0, 1.2 - var(--dive) * 2.1, 1);
 }
 
@@ -344,7 +414,7 @@ body {
 }
 
 .home h1 {
-  font-size: clamp(3.75rem, 11.2vw, 13rem);
+  font-size: clamp(3.75rem, 2.5rem + 7vw, 13rem);
   font-weight: 280;
   line-height: 0.94;
   letter-spacing: -0.055em;
@@ -353,7 +423,7 @@ body {
 .home h1 small {
   display: block;
   margin-bottom: 0.9rem;
-  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-size: clamp(1.1875rem, 0.9rem + 0.55vw, 1.75rem);
   font-weight: 400;
   line-height: 1.2;
   letter-spacing: 0;
@@ -362,7 +432,7 @@ body {
 .home__title p {
   max-width: 40rem;
   margin: 1.5rem auto 0;
-  font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+  font-size: clamp(1.1875rem, 0.9rem + 0.55vw, 1.75rem);
   line-height: 1.32;
   text-wrap: balance;
 }
@@ -393,10 +463,31 @@ body {
 }
 
 @media (max-width: 640px) {
+  .home__view {
+    --rise: 3.5vh;
+  }
+
   .home__foot {
-    padding-top: 4rem;
-    background: linear-gradient(transparent, rgba(7, 26, 56, 0.72) 30%);
+    gap: 1rem;
+    margin-bottom: -1.5rem;
+    padding-block: 3rem 0.75rem;
+    background: linear-gradient(
+      transparent,
+      rgba(7, 26, 56, 0.66) 3rem,
+      rgba(7, 26, 56, 0.82)
+    );
     font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* A column has no use for the width that a row asks for. */
+  .home__foot > p {
+    flex-basis: 100%;
+  }
+
+  .home__actions {
+    flex: 1 1 100%;
+    gap: 0.5rem 0.75rem;
   }
 
   .home__actions > div {
@@ -462,23 +553,61 @@ body {
 .facts li {
   padding-block: 1.1rem;
   border-top: 1px solid var(--line-strong);
-  font-size: clamp(1.25rem, 1.7vw, 1.625rem);
+  font-size: clamp(1.125rem, 0.9rem + 0.46vw, 1.625rem);
   letter-spacing: -0.015em;
 }
 
-@media (min-width: 700px) {
+@media (max-width: 699px) {
+  .about {
+    gap: 0;
+    padding-top: 4rem;
+  }
+
+  .about__text {
+    display: contents;
+  }
+
+  .about__photo {
+    justify-self: center;
+    max-width: 19rem;
+    margin-top: 1.75rem;
+  }
+
+  .about__photo {
+    order: 1;
+  }
+
+  .prose {
+    order: 2;
+    margin-top: 2rem;
+  }
+
   .facts {
     grid-template-columns: repeat(2, 1fr);
+    gap: 0 1.25rem;
+    order: 3;
+    margin-top: 2.25rem;
+  }
+
+  .facts li {
+    padding-block: 0.8rem;
+    line-height: 1.3;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
   .about {
     grid-template-columns: 1.35fr 1fr;
   }
 
   .facts {
     grid-column: 1 / -1;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .facts {
     grid-template-columns: repeat(4, auto);
   }
 }
@@ -494,11 +623,11 @@ body {
   width: 100%;
   max-width: 120rem;
   margin-inline: auto;
-  padding: clamp(5.5rem, 13vh, 8rem) var(--gutter) 0;
+  padding: clamp(4.5rem, 10vh, 8rem) var(--gutter) 0;
 }
 
 #projects .project:last-child {
-  padding-bottom: 22vh;
+  padding-bottom: var(--rest, 22vh);
 }
 
 /* Names change ink together with the sky behind them. */
@@ -516,7 +645,7 @@ body {
 }
 
 .project__head h3 {
-  font-size: clamp(2.25rem, 4.5vw, 5rem);
+  font-size: clamp(2.125rem, 1.2rem + 2.4vw, 5rem);
   font-weight: 300;
   line-height: 1;
   letter-spacing: -0.045em;
@@ -535,10 +664,14 @@ body {
 .project__head p {
   max-width: 28rem;
   margin: 0.75rem 0 1.5rem;
-  font-size: clamp(1.125rem, 1.4vw, 1.375rem);
+  font-size: clamp(1.0625rem, 0.8rem + 0.36vw, 1.375rem);
   font-weight: 500;
   line-height: 1.38;
   text-wrap: pretty;
+}
+
+.sheet > * {
+  min-width: 0;
 }
 
 .sheet {
@@ -654,7 +787,7 @@ body {
 
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -672,7 +805,7 @@ body {
   height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  object-position: 50% 0;
+  object-position: var(--focus, 50%) 0;
   transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -691,7 +824,7 @@ body {
 .skill h3,
 .job h3 {
   margin-bottom: 0.6rem;
-  font-size: clamp(1.5rem, 2.1vw, 2rem);
+  font-size: clamp(1.375rem, 1rem + 0.63vw, 2rem);
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -702,7 +835,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.4em;
-  font-size: clamp(1.625rem, 3.1vw, 3rem);
+  font-size: clamp(1.5rem, 1rem + 1.25vw, 3rem);
   font-weight: 300;
   line-height: 1.22;
   letter-spacing: -0.03em;
@@ -764,7 +897,7 @@ body {
 .job__year {
   align-self: start;
   color: var(--accent);
-  font-size: clamp(4rem, 10vw, 11rem);
+  font-size: clamp(3.5rem, 1rem + 6.3vw, 11rem);
   font-weight: 200;
   line-height: 0.82;
   letter-spacing: -0.06em;
@@ -776,7 +909,7 @@ body {
 
 .job .job__text {
   margin-top: 1.25rem;
-  font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
+  font-size: clamp(1.125rem, 0.9rem + 0.4vw, 1.5rem);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -789,7 +922,7 @@ body {
 
   .job {
     grid-template-columns: 1fr 1.25fr;
-    margin-top: 9rem;
+    margin-top: clamp(4.5rem, 5.625vw, 9rem);
   }
 
   .job:first-child {
@@ -834,12 +967,6 @@ body {
       animation-timeline: view();
       animation-range: cover 30% cover 85%;
     }
-
-    .sheet {
-      animation: land linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
   }
 }
 
@@ -853,6 +980,12 @@ body {
       animation: appear linear both;
       animation-timeline: --project;
       animation-range: entry 45vh entry 85vh;
+    }
+
+    .sheet {
+      animation: land linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
     }
   }
 }
@@ -888,6 +1021,13 @@ body {
   from {
     opacity: 0;
     transform: translateY(0.6rem);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
   }
 }
 
@@ -963,14 +1103,15 @@ body {
 
 /* End: the page climbs out of the clouds into the night. */
 .contact {
-  padding-top: 70vh;
-  scroll-margin-top: -70vh;
+  padding-top: var(--climb);
+  scroll-margin-top: calc(var(--climb) * -1);
 }
 
 .contact__view {
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 5rem);
+  min-height: calc(100svh - 5rem);
   padding-top: calc(var(--header) + 5vh);
   padding-bottom: 2.5rem;
   opacity: clamp(0, var(--arrival) * 2.4 - 0.8, 1);
@@ -1032,10 +1173,362 @@ body {
   font-size: 1rem;
 }
 
+/* Below 2K the text is sharp soon after it enters, however tall its block is. */
+@media (max-width: 2047px) {
+  :root {
+    --descent: 24vh;
+    --climb: 45vh;
+    --rest: 14vh;
+  }
+
+  .heading,
+  .lead,
+  .about .statement,
+  .about__photo,
+  .facts li,
+  .skill li,
+  .job > div,
+  .columns > div {
+    animation-range: entry 0% entry 11rem;
+  }
+
+  .sky__shade {
+    background: linear-gradient(
+      rgba(7, 26, 56, 0.55) 40%,
+      rgba(7, 26, 56, 0.3) 56%,
+      transparent 78%
+    );
+  }
+
+  .project__head {
+    animation-range: entry 50vh entry 88vh;
+  }
+
+  /* The sky is deeper behind the name, where smaller windows put the text. */
+  .home__title {
+    position: relative;
+  }
+
+  [data-theme="light"] .home__title::before {
+    position: absolute;
+    inset: calc((var(--header) + var(--rise)) * -1)
+      calc(var(--gutter) * -1) -7rem;
+    z-index: -1;
+    content: "";
+    background: linear-gradient(
+      rgba(8, 40, 108, 0.42) calc(100% - 7rem),
+      transparent
+    );
+  }
+
+  .home__title p {
+    max-width: 56rem;
+  }
+}
+
+/* Phones and tablets */
+@media (max-width: 1023px) {
+  :root {
+    --descent: 18vh;
+    --climb: 38vh;
+    --rest: 10vh;
+  }
+
+  /* Blur is slow on phones and hides text that is already being read. */
+  .heading,
+  .lead,
+  .about .statement,
+  .about__photo,
+  .facts li,
+  .skill li,
+  .job > div,
+  .columns > div {
+    animation-name: rise;
+    animation-range: entry 0% entry 6rem;
+  }
+
+  [data-tone="glass"] .site-header {
+    background: rgba(7, 26, 56, 0.9);
+  }
+
+  /* The result of a choice stands below the list that was touched. */
+  .skill__about {
+    display: contents;
+  }
+
+  .skill__intro {
+    margin-bottom: -0.5rem;
+  }
+
+  .skill__used {
+    order: 1;
+    min-height: 0;
+    margin-top: 0;
+  }
+
+  .skill ul {
+    line-height: 1.55;
+  }
+
+  .text-link {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --header: 3.75rem;
+  }
+
+  .project__head,
+  .sheet {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .sheet {
+    gap: 1.75rem;
+  }
+
+  .points {
+    gap: 1.15rem;
+  }
+
+  .project__head small {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+  }
+
+  .tech-line {
+    gap: 0.1rem 1rem;
+    font-size: 0.9375rem;
+  }
+
+  /* Two rows that move sideways, so the description stays next to the choice. */
+  .parts ul {
+    display: grid;
+    grid-auto-columns: max-content;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+    justify-items: start;
+    margin-inline: -1.25rem;
+    padding: 0.25rem 2.5rem 0.25rem 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+    mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+  }
+
+  .parts ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  .parts__about {
+    min-height: 7.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .gallery {
+    --columns: 2 !important;
+
+    gap: 0.5rem;
+  }
+
+  .gallery li:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .deployment__stages {
+    flex-wrap: nowrap;
+    font-size: 0.875rem;
+  }
+
+  .deployment__stages li {
+    min-width: min-content;
+  }
+
+  .this-page {
+    padding-top: 3rem;
+  }
+
+  .deployment p {
+    gap: 0 1.5rem;
+  }
+}
+
+/* In a low or narrow window the text reaches further down the sky. */
+@media (max-width: 1023px), (max-height: 760px) {
+  .sky__shade {
+    background: linear-gradient(
+      rgba(7, 26, 56, 0.6) 48%,
+      rgba(7, 26, 56, 0.36) 66%,
+      transparent 86%
+    );
+  }
+
+  [data-theme="light"] .home__title::before {
+    background: linear-gradient(
+      rgba(8, 40, 108, 0.52) calc(100% - 7rem),
+      transparent
+    );
+  }
+}
+
+/* The name never pushes the text below the blue part of the sky. */
+@media (min-width: 700px) {
+  .home h1 {
+    font-size: min(clamp(3.75rem, 2.5rem + 7vw, 13rem), 17.5vh);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .home__view {
+    --rise: 4vh;
+  }
+
+  .home h1 small {
+    margin-bottom: 0.5rem;
+  }
+
+  .home__title p {
+    margin-top: 1rem;
+  }
+}
+
+/* A phone held sideways: everything at the start fits in one low window. */
+@media (max-height: 480px) {
+  :root {
+    --header: 3.25rem;
+  }
+
+  .home__view {
+    --rise: 0.25rem;
+  }
+
+  .home h1 {
+    font-size: min(20vh, 10vw);
+  }
+
+  .home h1 small {
+    margin-bottom: 0.25rem;
+  }
+
+  .home__title p {
+    margin-top: 0.5rem;
+  }
+
+  .home__foot {
+    flex-wrap: nowrap;
+    gap: 2rem;
+    padding-block: 2.75rem 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .home__foot > p {
+    flex-basis: 0;
+  }
+
+  .home__actions {
+    flex: 0 0 auto;
+    max-width: 22rem;
+  }
+
+  .home__actions > div {
+    order: 3;
+    margin-left: -13px;
+  }
+}
+
+/* Too little height for the whole start: it scrolls away and stays readable. */
+@media (max-width: 640px) and (max-height: 599px), (max-height: 319px) {
+  .home__view {
+    position: relative;
+    opacity: 1;
+  }
+
+  .home__title {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* Picture in full size */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(3, 11, 25, 0.95);
+}
+
+.viewer__close {
+  z-index: 1;
+  justify-self: end;
+}
+
+.viewer__backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.viewer__image {
+  position: relative;
+  align-self: center;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 6px;
+}
+
+.viewer__image button {
+  display: block;
+  cursor: zoom-out;
+}
+
+.viewer__image img {
+  width: auto;
+  max-width: calc(100vw - 1.5rem);
+  height: auto;
+  max-height: calc(100vh - 9rem);
+  max-height: calc(100dvh - 9rem);
+  background: #fff;
+}
+
+.viewer__image button[aria-pressed="false"] {
+  cursor: zoom-in;
+}
+
+/* Large enough to read, moved with a finger. */
+.viewer__image button[aria-pressed="true"] img {
+  max-width: none;
+  max-height: none;
+  height: max(70vh, 26rem);
+}
+
+.viewer__caption {
+  position: relative;
+  max-width: 46rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.viewer__caption small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
 }
 
 /* The CV is a sheet of paper. */
@@ -1126,6 +1619,36 @@ body {
 
 .cv .cv__dates {
   color: #4b5c70;
+}
+
+/* The way out stays at hand while the CV scrolls. */
+@media (max-width: 639px) {
+  .cv {
+    padding-top: 0;
+  }
+
+  .cv__bar {
+    position: sticky;
+    top: 0;
+    flex-wrap: nowrap;
+    margin-inline: -1.25rem;
+    padding: 0.75rem 1.25rem;
+    background: #fbfcfd;
+  }
+
+  .cv__bar button {
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+  }
+
+  .cv__bar button:first-child {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .cv__bar button:first-child svg {
+    display: none;
+  }
 }
 
 @media (min-width: 640px) {

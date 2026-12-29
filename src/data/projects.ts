@@ -32,6 +32,8 @@ export interface PortfolioProject {
     altKey: string;
     width: number;
     height: number;
+    /** The side of a wide picture that its thumbnail shows. */
+    focus?: "left";
   }[];
 }
 
@@ -67,26 +69,27 @@ export const projects: PortfolioProject[] = [
       {
         src: "/projects/guestbook/azure-architecture-overview.webp",
         altKey: "projects.gallery.architecture",
-        width: 1784,
-        height: 986,
+        width: 1808,
+        height: 1027,
       },
       {
         src: "/projects/guestbook/github-actions-pipeline.webp",
         altKey: "projects.gallery.pipeline",
-        width: 1696,
-        height: 839,
+        width: 3418,
+        height: 903,
+        focus: "left",
       },
       {
         src: "/projects/guestbook/guestbook-application.webp",
         altKey: "projects.gallery.application",
-        width: 1696,
-        height: 839,
+        width: 1260,
+        height: 909,
       },
       {
         src: "/projects/guestbook/terraform-guestbook-architecture.svg",
         altKey: "projects.gallery.terraform",
-        width: 1536,
-        height: 1024,
+        width: 1433,
+        height: 599,
       },
     ],
   },
@@ -121,6 +124,7 @@ export const projects: PortfolioProject[] = [
         altKey: "projects.gallery.networkLabApplyInfra",
         width: 993,
         height: 529,
+        focus: "left",
       },
     ],
   },

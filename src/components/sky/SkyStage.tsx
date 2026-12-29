@@ -28,14 +28,19 @@ const readScroll = (theme: Theme) => {
     const box = document.getElementById(id)?.getBoundingClientRect();
     return { top: box?.top ?? Infinity, bottom: box?.bottom ?? Infinity };
   };
-  const dive = clamp(window.scrollY / (height * 0.7));
+  // The descent ends when the first text comes in, however tall the start is.
+  const start = document.getElementById("home")?.offsetHeight ?? 0;
+  const dive = clamp(
+    window.scrollY / Math.max(height * 0.4, start - height * 0.68),
+  );
   const places = projects.map(({ slug, hours }) => ({
     hour: hours[theme] as Hour,
     ...edges(slug),
   }));
   const last = places[places.length - 1];
   const inProjects =
-    clamp((height * 0.85 - places[0].top) / (height * 0.35)) *
+    // The mist opens once the heading above is in the deep part of the sky.
+    clamp((height * 0.62 - places[0].top) / (height * 0.25)) *
     clamp((last.bottom - height * 0.5) / (height * 0.4));
   const arrival = clamp((height * 0.5 - edges("contact").top) / (height * 0.8));
 

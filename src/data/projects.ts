@@ -196,7 +196,7 @@ export const projects: PortfolioProject[] = [
   {
     id: "patrykj369.github.io",
     slug: "portfolio",
-    hours: { light: "twilight", dark: "daybreak" },
+    hours: { light: "daybreak", dark: "twilight" },
     shortName: "Portfolio",
     translationKey: "projects.portfolio",
     points: ["goal", "solution", "result"],

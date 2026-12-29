@@ -924,6 +924,24 @@ describe("Portfolio app", () => {
     });
   });
 
+  it("lands in daylight in the light theme and at night in the dark one", () => {
+    const { container } = render(<App />);
+    const sky = container.querySelector<HTMLElement>(".sky");
+    // Every project is far above the window.
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(9000);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      ...{ top: -5000, bottom: -4000, height: 1000 },
+      ...{ left: 0, right: 0, width: 0 },
+    } as DOMRect);
+    fireEvent.scroll(window);
+    expect(sky?.style.backgroundImage).toContain("noon.webp");
+
+    fireEvent.click(screen.getByRole("button", { name: "Włącz ciemny motyw" }));
+    fireEvent.scroll(window);
+    expect(sky?.style.backgroundImage).toContain("night.webp");
+    vi.restoreAllMocks();
+  });
+
   it("switches the theme and remembers it", () => {
     render(<App />);
     expect(document.documentElement.dataset.theme).toBe("light");

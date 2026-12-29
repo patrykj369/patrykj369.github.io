@@ -27,8 +27,8 @@ const SETTLE = 250;
 const VEIL = 0.86;
 
 const ends: Record<Theme, { home: Hour; contact: Hour }> = {
-  light: { home: "day", contact: "night" },
-  dark: { home: "moonrise", contact: "sunrise" },
+  light: { home: "day", contact: "noon" },
+  dark: { home: "moonrise", contact: "night" },
 };
 
 type Berths = Record<"home" | "project" | "contact" | "end", Berth>;

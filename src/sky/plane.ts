@@ -29,6 +29,7 @@ const NAVY: Colour = [0.07, 0.22, 0.46];
 const ORANGE: Colour = [0.93, 0.5, 0.2];
 const STEEL: Colour = [0.55, 0.62, 0.71];
 const DARK: Colour = [0.05, 0.08, 0.14];
+const SOOT: Colour = [0.1, 0.1, 0.11];
 
 /** Size of a container, and where its parachute is above its middle. */
 export const BOX = { length: 1.2, height: 0.56, width: 0.52 };
@@ -57,6 +58,18 @@ export const OUTLINE: readonly (readonly [Point, Point, number])[] = [
   [wingAt(0, -1).front, wingAt(1, -1).front, 0.4],
   [[-2.2, 0.3, 0], [-3, 1.33, 0], 0.35],
 ];
+
+/** The end of a wing, where the air leaves it. */
+export const wingEnd = (side: number): Point => {
+  const [x, y, z] = wingAt(1, side).front;
+  return [x - 0.5, y, z];
+};
+/** The near wing breaks here, and the engine next to it burns. */
+const BREAK = 0.8;
+export const BURNING: Point = (() => {
+  const [x, y, z] = wingAt(ENGINES[1], 1).front;
+  return [x - 0.1, y - 0.2, z];
+})();
 
 /** Corner of a name in the texture, in shares of its size. */
 export const labelAt = (index: number): Pair => [
@@ -128,6 +141,8 @@ const createMesh = () => {
     look: (ring: number, step: number) => Vertex = () => ({}),
     uv?: (ring: number, step: number) => Pair,
     back?: (ring: number) => number,
+    /** How much soot is on one point, 0 to 1. */
+    soot?: (ring: number, step: number) => number,
   ) => {
     const last = rings.length - 1;
     const normals = rings.map((ring, at) => {
@@ -163,8 +178,15 @@ const createMesh = () => {
           [1, 1],
           [0, 1],
         ]) {
+          const dark = soot?.(ring + r, step + s) ?? 0;
+          const [red, green, blue] = paint.tint ?? WHITE;
           vertex(rings[ring + r][step + s], normals[ring + r][step + s], {
             ...paint,
+            tint: [
+              red + (SOOT[0] - red) * dark,
+              green + (SOOT[1] - green) * dark,
+              blue + (SOOT[2] - blue) * dark,
+            ],
             uv: uv?.(ring + r, step + s) ?? paint.uv,
             back: back?.(ring + r),
           });
@@ -269,9 +291,61 @@ const onBody = (x: number, degrees: number, over = 0): Point => {
   ];
 };
 
-/** Vertices of a cargo aeroplane with an open ramp. It flies along x. */
-export const buildPlane = (): Float32Array<ArrayBuffer> => {
-  const { out, loft, tile, block } = createMesh();
+type Mesh = ReturnType<typeof createMesh>;
+
+/** A piece of a wing between two parts of it. */
+const addWing = (
+  { loft }: Mesh,
+  side: number,
+  stations: readonly number[],
+  burnt = false,
+) =>
+  loft(
+    stations.map((part) => {
+      const { front, chord } = wingAt(part, side);
+      return wingRing(front, chord, part === 1 ? 0.02 : 0.125, false);
+    }),
+    (ring, step) => {
+      const part = stations[ring];
+      if (burnt && part > 0.52 && (part > 0.7 || step % 5 !== 0)) {
+        return { tint: SOOT };
+      }
+      if (part >= 0.9) return { tint: NAVY };
+      return { tint: step > 5 && step < 12 ? WHITE : PEARL };
+    },
+  );
+
+/** The small fin at the end of a wing. */
+const addWinglet = ({ loft }: Mesh, side: number) => {
+  const [x, y, z] = wingAt(1, side).front;
+  loft(
+    [0, 1].map((part) =>
+      wingRing(
+        [x - 0.02 - 0.22 * part, y + 0.42 * part, z],
+        0.48 - 0.2 * part,
+        0.09,
+        true,
+      ),
+    ),
+    () => ({ tint: ORANGE }),
+  );
+};
+
+/**
+ * Vertices of a cargo aeroplane with an open ramp. It flies along x. After a
+ * crash it has no ramp, no end of the near wing, and marks of the fire.
+ */
+export const buildPlane = (broken = false): Float32Array<ArrayBuffer> => {
+  const mesh = createMesh();
+  const { out, loft, tile, block } = mesh;
+  /** Dents in the nose. */
+  const dent = (x: number, turn: number) =>
+    broken && x > 1.9
+      ? 1 -
+        0.13 *
+          Math.min(1, (x - 1.9) / 0.6) *
+          (0.5 + 0.5 * Math.sin(turn * 0.09 + x * 7))
+      : 1;
 
   // Body: white, with a navy belly, an orange line and a dark cargo hold.
   const places = range(61).map((i) => {
@@ -287,15 +361,29 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
   });
   const turns = range(37).map((i) => i * 10);
   loft(
-    places.map((x) => turns.map((turn) => onBody(x, turn))),
+    places.map((x) =>
+      turns.map((turn): Point => {
+        const [along, up, side] = onBody(x, turn);
+        const size = dent(x, turn % 360);
+        return [along, up * size, side * size];
+      }),
+    ),
     (ring, step) => {
       const x = (places[ring] + places[ring + 1]) / 2;
       const turn = Math.abs(((step * 10 + 5 + 180) % 360) - 180);
       if (x > 2.42 && x < 2.72 && turn < 72) return { tint: DARK, lamp: 1 };
       if (x < -1.1 && x > -2.65 && turn > 128) return { tint: DARK };
-      if (turn > 120) return { tint: NAVY };
-      if (turn > 110) return { tint: ORANGE };
-      return { tint: WHITE };
+      return { tint: turn > 120 ? NAVY : turn > 110 ? ORANGE : WHITE };
+    },
+    undefined,
+    undefined,
+    // Darker to the nose, in soft clouds.
+    (ring, step) => {
+      if (!broken) return 0;
+      const x = places[ring];
+      const turn = ((step % 36) / 36) * Math.PI * 2;
+      const cloud = Math.sin(turn * 4 + x * 2) * Math.sin(x * 5 - turn * 3);
+      return Math.min(0.9, Math.max(0, (x - 1.5) * 0.5 + cloud * 0.18));
     },
   );
 
@@ -321,38 +409,20 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
     [-1.12, hinge - drop, -0.4],
     [-2.25, hinge - 0.42 - drop, -0.36],
   ];
-  block(plate(0.06), plate(0), { tint: STEEL });
+  if (!broken) block(plate(0.06), plate(0), { tint: STEEL });
 
   for (const side of [1, -1]) {
-    // Wing.
     const wing = (part: number) => wingAt(part, side);
-    const stations = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.97, 1];
-    loft(
-      stations.map((part) => {
-        const { front, chord } = wing(part);
-        return wingRing(front, chord, part === 1 ? 0.02 : 0.125, false);
-      }),
-      (ring, step) => ({
-        tint: ring >= 6 ? NAVY : step > 5 && step < 12 ? WHITE : PEARL,
-      }),
+    const hurt = broken && side === 1;
+    addWing(
+      mesh,
+      side,
+      hurt
+        ? [0, 0.15, 0.3, 0.45, 0.55, 0.6, 0.68, 0.75, BREAK]
+        : [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.97, 1],
+      hurt,
     );
-    // Small fin at its end.
-    const tip = wing(1);
-    loft(
-      [0, 1].map((part) =>
-        wingRing(
-          [
-            tip.front[0] - 0.02 - 0.22 * part,
-            tip.front[1] + 0.42 * part,
-            tip.front[2],
-          ],
-          0.48 - 0.2 * part,
-          0.09,
-          true,
-        ),
-      ),
-      () => ({ tint: ORANGE }),
-    );
+    if (!hurt) addWinglet(mesh, side);
 
     // Two engines under it.
     for (const part of ENGINES) {
@@ -381,9 +451,12 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
             ];
           }),
         ),
-        (ring) => ({
-          tint: ring < 2 ? DARK : ring === 2 ? PEARL : ring < 6 ? NAVY : STEEL,
-        }),
+        (ring) => {
+          if (hurt && part === ENGINES[1]) return { tint: SOOT };
+          if (ring < 2) return { tint: DARK };
+          if (ring === 2) return { tint: PEARL };
+          return { tint: ring < 6 ? NAVY : STEEL };
+        },
       );
       const strut = (
         up: number,
@@ -458,6 +531,21 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
   return new Float32Array(out);
 };
 
+/** The end of the near wing that a crash tears off. Its middle is at zero. */
+export const buildScrap = (): Float32Array<ArrayBuffer> => {
+  const mesh = createMesh();
+  addWing(mesh, 1, [BREAK, 0.9, 0.97, 1]);
+  addWinglet(mesh, 1);
+  const [x, y, z] = wingAt((1 + BREAK) / 2, 1).front;
+  const { out } = mesh;
+  for (let at = 0; at < out.length; at += STRIDE) {
+    out[at] -= x - 0.3;
+    out[at + 1] -= y;
+    out[at + 2] -= z;
+  }
+  return new Float32Array(out);
+};
+
 /** Four trails of the engines, one step long. The shader makes them longer. */
 export const buildTrails = (): Float32Array<ArrayBuffer> => {
   const { out, loft } = createMesh();
@@ -483,6 +571,150 @@ export const buildTrails = (): Float32Array<ArrayBuffer> => {
       );
     }
   }
+  return new Float32Array(out);
+};
+
+/** A flat shadow of the aeroplane, without parts that cover each other. */
+export const buildPlaneShadow = (): Float32Array<ArrayBuffer> => {
+  const { out, loft } = createMesh();
+  const flat = (lines: readonly (readonly [Pair, Pair])[]) =>
+    loft(
+      lines.map((line) => line.map(([along, side]): Point => [along, 0, side])),
+    );
+  flat(
+    range(25).map((i) => {
+      const along = -3.15 + (6.3 * i) / 24;
+      const { half } = bodyAt(along);
+      return [
+        [along, half],
+        [along, -half],
+      ];
+    }),
+  );
+  for (const side of [1, -1]) {
+    flat(
+      [0.14, 1].map((part) => {
+        const { front, chord } = wingAt(part, side);
+        return [
+          [front[0], front[2]],
+          [front[0] - chord, front[2]],
+        ];
+      }),
+    );
+    flat(
+      [0.1, 1].map((part) => [
+        [-2.66 - 0.5 * part, side * 1.25 * part],
+        [-3.44 - 0.14 * part, side * 1.25 * part],
+      ]),
+    );
+  }
+  return new Float32Array(out);
+};
+
+/** A flat shadow of a container. */
+export const buildBoxShadow = (): Float32Array<ArrayBuffer> => {
+  const { out, tile } = createMesh();
+  const [x, z] = [BOX.length * 0.53, BOX.width * 0.58];
+  tile(
+    [
+      [-x, 0, z],
+      [x, 0, z],
+      [x, 0, -z],
+      [-x, 0, -z],
+    ],
+    [{}, {}, {}, {}],
+  );
+  return new Float32Array(out);
+};
+
+/**
+ * Hangars and the control tower. From the start of the runway they go along it
+ * and to its right side, with zero on the land.
+ */
+export const buildAirport = (): Float32Array<ArrayBuffer> => {
+  const { out, loft, tile, block } = createMesh();
+  const WALL: Colour = [0.66, 0.72, 0.8];
+  const ROOF: Colour = [0.5, 0.57, 0.67];
+  const GLASS: Colour = [0.12, 0.2, 0.32];
+  /** A box from its near left corner on the land, with this size. */
+  const house = (
+    [x, y, z]: Point,
+    [long, high, wide]: Point,
+    tint: Colour,
+    lean = 0,
+  ) => {
+    const plate = (up: number, over: number): [Point, Point, Point, Point] => [
+      [x - over, up, z + wide + over],
+      [x + long + over, up, z + wide + over],
+      [x + long + over, up, z - over],
+      [x - over, up, z - over],
+    ];
+    block(plate(y, 0), plate(y + high, lean), { tint });
+  };
+  /** A tile on the wall that faces the reader. */
+  const pane = (x: number, left: Pair, right: Pair, look: Vertex) =>
+    tile(
+      [
+        [x, left[1], left[0]],
+        [x, left[1], right[0]],
+        [x, right[1], right[0]],
+        [x, right[1], left[0]],
+      ],
+      [look, look, look, look],
+    );
+
+  // Three hangars behind the place for aeroplanes, their doors to the reader.
+  [-20.6, -15.9, -11.2].forEach((left, index) => {
+    const [near, wide, wall] = [47.5, 4.2, 1.15];
+    house([near, 0, left], [6, wall, wide], WALL);
+    const arc = (along: number, flat = 1) =>
+      range(17).map((i): Point => {
+        const angle = (i / 16) * Math.PI;
+        return [
+          along,
+          wall + 1.15 * Math.sin(angle) * flat,
+          left + wide / 2 - (wide / 2) * Math.cos(angle),
+        ];
+      });
+    loft([arc(near), arc(near + 6)], () => ({ tint: ROOF }));
+    loft([arc(near), arc(near, 0)], () => ({ tint: WALL }));
+    // The doors: one is open and has light inside.
+    const open = index === 1;
+    for (const part of range(4)) {
+      const from = left + 0.35 + part * 0.88;
+      pane(near - 0.03, [from, 0], [from + 0.84, 1.5], {
+        tint: open ? DARK : STEEL,
+        lamp: open ? 0.85 : 0,
+      });
+    }
+    pane(near - 0.03, [left + 1.4, 1.72], [left + 2.8, 1.92], {
+      tint: GLASS,
+      lamp: 0.7,
+    });
+  });
+
+  // The control tower on the other side of the runway, with its low house.
+  const [far, side] = [50, 7.2];
+  house([far, 0, side], [3, 1.3, 5.4], WALL);
+  for (const part of range(6)) {
+    pane(
+      far - 0.03,
+      [side + 0.35 + part * 0.85, 0.5],
+      [side + 0.95 + part * 0.85, 0.95],
+      { tint: GLASS, lamp: part % 4 === 1 ? 0 : 0.8 },
+    );
+  }
+  house([far + 0.6, 1.3, side + 1.1], [1.1, 3.7, 1.1], PEARL);
+  house([far + 0.35, 5, side + 0.85], [1.6, 0.25, 1.6], STEEL);
+  // Glass all around, wider at the top.
+  house([far + 0.4, 5.25, side + 0.9], [1.5, 0.75, 1.5], GLASS, 0.22);
+  const cabin = far + 0.4;
+  pane(cabin - 0.17, [side + 0.8, 5.4], [side + 2.5, 5.85], {
+    tint: GLASS,
+    lamp: 0.75,
+  });
+  house([far + 0.1, 6, side + 0.6], [2.1, 0.16, 2.1], PEARL);
+  house([far + 1.1, 6.16, side + 1.6], [0.07, 1.1, 0.07], ORANGE);
   return new Float32Array(out);
 };
 

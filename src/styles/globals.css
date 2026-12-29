@@ -489,7 +489,8 @@ body {
 }
 
 .home__title p {
-  max-width: 40rem;
+  /* One line, unless the window is too narrow for it. */
+  max-width: 56rem;
   margin: 1.5rem auto 0;
   font-size: clamp(1.1875rem, 0.9rem + 0.55vw, 1.75rem);
   line-height: 1.32;
@@ -1332,10 +1333,6 @@ body {
       rgba(8, 40, 108, 0.42) calc(100% - 7rem),
       transparent
     );
-  }
-
-  .home__title p {
-    max-width: 56rem;
   }
 }
 

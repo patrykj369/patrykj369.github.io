@@ -1,4 +1,15 @@
-import { BOX, DROP_HEIGHT, LABELS, OUTLINE, PLANE_LENGTH, RAMP } from "./plane";
+import { crashAt, startCrash, type Crash } from "./crash";
+import {
+  BOX,
+  BURNING,
+  DROP_HEIGHT,
+  LABELS,
+  OUTLINE,
+  PLANE_LENGTH,
+  RAMP,
+  wingEnd,
+} from "./plane";
+import { createSmoke } from "./smoke";
 
 type Point = readonly [number, number, number];
 
@@ -77,7 +88,13 @@ export interface Torn extends Body, Load {
 export interface FlightView {
   /** What the aeroplane has on board. */
   cargo: readonly string[];
-  plane: Body;
+  /** Null while a damaged one is on its way down. */
+  plane: Body | null;
+  /** The aeroplane after it hit a tower, and the piece that it lost. */
+  wreck: (Body & { fade: number }) | null;
+  scrap: Body | null;
+  /** Smoke, dust and the air behind the wings, see `createSmoke`. */
+  soft: Float32Array<ArrayBuffer>;
   drops: Drop[];
   loose: Loose[];
   torn: Torn[];
@@ -97,6 +114,8 @@ export interface Moment {
   steer: readonly [number, number];
   /** Starts the flight again from the left. */
   fresh: boolean;
+  /** Where the runway starts. */
+  strip: readonly [number, number];
 }
 
 interface Falling extends Load {
@@ -118,11 +137,17 @@ interface Plunge extends Load {
   slid: number;
   /** Let go by the reader: it stays in the window and comes down level. */
   calm?: boolean;
+  /** Knocked away: it tumbles over the land and turns while it does. */
+  twist?: number;
+  /** Where it slides when it came down inside of others. */
+  way?: readonly [0 | 2, number];
 }
 
 interface Resting extends Load {
   place: [number, number, number];
   course: number;
+  /** Half a turn when it lies on its roof. */
+  pitch: number;
   /** Speed down, when the one below it was taken away. */
   sinking: number;
   /** Cut loose by the reader, so it stays longer. */
@@ -198,6 +223,18 @@ const YARD = {
     [-0.19, 19.5],
   ],
 } as const;
+
+/** Containers on each other that the aeroplane cannot fly over any more. */
+const TOWER = 5;
+/** From the middle of the aeroplane to its nose, along the window and away. */
+const NOSE = [2.75, -1.35] as const;
+/** How fast the air passes the wings, in lengths per second. */
+const AIR = 4.6;
+/** Seconds that a wreck burns, and until it is taken away. */
+const BURN = 13;
+const CLEARED = 28;
+/** Nearest and furthest place where knocked containers stay. */
+const FIELD = { wide: [-11.6, -23], tall: [-15.6, -24] } as const;
 
 const clamp = (value: number, low = 0, high = 1) =>
   Math.min(high, Math.max(low, value));
@@ -317,6 +354,14 @@ export const createFlight = () => {
   let trails: Trail[] = [];
   let seen: Body | null = null;
   let shown: Drop[] = [];
+  /** How far it turned from its way to meet a tower: down and nearer. */
+  let aim = [0, 0];
+  let noseAt = -Infinity;
+  let crash: Crash | null = null;
+  let wreck: { body: Body; age: number } | null = null;
+  let scrap: { body: Body; speed: [number, number, number] } | null = null;
+  const smoke = createSmoke();
+  let knocks = 0;
 
   const reach = (aspect: number) =>
     ((aspect / 2 + 0.5) * pose.depth) / EYE.lens + PLANE_LENGTH / 2;
@@ -449,12 +494,14 @@ export const createFlight = () => {
     course: number,
     by: boolean,
     height?: number,
+    pitch = 0,
   ) => {
     resting.push({
       cargo: load.cargo,
       label: load.label,
       place: [x, height ?? restAt(x, z), z],
       course,
+      pitch,
       sinking: 0,
       cut: by,
       age: 0,
@@ -524,6 +571,259 @@ export const createFlight = () => {
     }
     rest(item, place[0], place[2], item.course, true, top);
     return false;
+  };
+
+  /** The shortest way out of the containers that lie here on the land. */
+  const wayOut = (x: number, z: number) => {
+    const taken = resting.filter(
+      ({ place, leaving: left }) =>
+        left === 0 && place[1] < LEVEL + BOX.height * 0.8,
+    );
+    const free = (left: number, near: number) =>
+      taken.every(
+        ({ place }) =>
+          Math.abs(place[0] - left) >= BOX.length * 1.04 ||
+          Math.abs(place[2] - near) >= BOX.width * 1.12,
+      );
+    if (free(x, z)) return null;
+    for (let far = 0.1; far < 6; far += 0.1) {
+      if (free(x, z - far)) return [2, -1] as const;
+      if (free(x, z + far)) return [2, 1] as const;
+      if (free(x + far, z)) return [0, 1] as const;
+      if (free(x - far, z)) return [0, -1] as const;
+    }
+    return null;
+  };
+
+  /** How high the middle of a container is when it lies turned like this. */
+  const liftOf = (pitch: number) =>
+    (Math.abs(Math.sin(pitch)) * BOX.length +
+      Math.abs(Math.cos(pitch)) * BOX.height -
+      BOX.height) /
+    2;
+
+  /** One step of a container that was knocked away. False once it lies. */
+  const tumble = (item: Plunge, elapsed: number, moment: Moment) => {
+    const { place, speed } = item;
+    const before = place[1] - liftOf(item.pitch);
+    speed[1] -= GRAVITY * 1.25 * elapsed;
+    for (const axis of [0, 1, 2] as const) {
+      place[axis] += speed[axis] * elapsed;
+    }
+    item.pitch += item.spin * elapsed;
+    item.course += (item.twist ?? 0) * elapsed;
+    item.roll *= Math.exp(-elapsed * 2);
+    // It stays where the reader can take it again.
+    const [near, far] = FIELD[moment.aspect < 1 ? "tall" : "wide"];
+    if (place[2] > near || place[2] < far) {
+      place[2] = clamp(place[2], far, near);
+      speed[2] *= -0.3;
+    }
+    const { x, scale } = toWindow(place, moment.altitude, [0, 0]);
+    const edge = moment.aspect / 2 - 0.05;
+    if (Math.abs(x) > edge) {
+      place[0] = (Math.sign(x) * edge) / scale;
+      speed[0] *= -0.35;
+    }
+
+    const lift = liftOf(item.pitch);
+    const { top, on } = supportAt([place[0], before, place[2]]);
+    if (place[1] > top + lift) return true;
+    place[1] = top + lift;
+    if (speed[1] < -1.6) {
+      if (speed[1] < -4 && top === LEVEL) {
+        const floor: Point = [place[0], HEIGHT.ground + 0.1, place[2]];
+        smoke.puff("dust", floor, [speed[0] * 0.3, 0.3, 0.2], 2);
+      }
+      speed[1] *= -0.34;
+      speed[0] *= 0.72;
+      speed[2] *= 0.72;
+      item.spin = item.spin * 0.6 - speed[0] * 0.5;
+      item.twist = (item.twist ?? 0) * 0.5;
+      return true;
+    }
+    // On an edge it tips over to the side where it lies flat.
+    speed[1] = 0;
+    const slower = Math.exp(-elapsed * 3.2);
+    speed[0] *= slower;
+    speed[2] *= slower;
+    item.twist = (item.twist ?? 0) * slower;
+    item.spin -= Math.sin(2 * item.pitch) * 26 * elapsed;
+    item.spin *= Math.exp(-elapsed * 4.5);
+    const turns = Math.round(item.pitch / Math.PI);
+    const off = Math.abs(item.pitch - turns * Math.PI);
+    if (off > 0.035 || Math.abs(item.spin) > 0.6) return true;
+    const inside = on.length === 0 ? wayOut(place[0], place[2]) : null;
+    if (inside) item.way ??= inside;
+    else item.way = undefined;
+    const slope = item.way ?? slopeAt([place[0], top, place[2]], on);
+    if (slope && item.slid < 3) {
+      const [axis, way] = slope;
+      item.slid += elapsed;
+      speed[axis] = way * 2.2;
+      return true;
+    }
+    if (Math.hypot(speed[0], speed[2]) > 0.3) return true;
+    const { course } = item;
+    const lies = turns % 2 === 0 ? 0 : Math.PI;
+    rest(item, place[0], place[2], course, true, top, lies);
+    return false;
+  };
+
+  /** A number from -1 to 1 that is always different. */
+  const chance = () => {
+    knocks += 1;
+    const wave = Math.sin(knocks * 78.233) * 43758.5453;
+    return (wave - Math.floor(wave)) * 2 - 1;
+  };
+
+  /** Knocks a container off its place, with a force from 0 to 1 or more. */
+  const knock = (item: Resting, push: Point, force: number) => {
+    resting = resting.filter((other) => other !== item);
+    plunging.push({
+      cargo: item.cargo,
+      label: item.label,
+      place: item.place,
+      speed: [
+        push[0] * force + chance() * 1.3 * force,
+        push[1] * force + chance() * 0.9 * force,
+        push[2] * force + chance() * 2.6 * force,
+      ],
+      course: item.course,
+      roll: 0.3 * chance() * force,
+      pitch: item.pitch,
+      spin: -(1.4 + 5.5 * force) * (0.65 + 0.35 * chance()),
+      slid: 0,
+      twist: 2.2 * chance() * force,
+    });
+  };
+
+  /** The tower that is next on the way of the nose, or null. */
+  const towerAhead = (nose: number) => {
+    const least = LEVEL + (TOWER - 1) * BOX.height - 0.1;
+    let next: Resting | null = null;
+    for (const item of resting) {
+      const [x, y] = item.place;
+      if (item.leaving > 0 || y < least || x - BOX.length / 2 < nose) continue;
+      const near = next ? x - next.place[0] : -Infinity;
+      if (!next || near < -BOX.length || (y > next.place[1] && near < 1.2)) {
+        next = item;
+      }
+    }
+    return next;
+  };
+
+  /** The tower falls apart, and the aeroplane has to go down. */
+  const collide = (plane: Body, tower: Point, speed: number, on: Moment) => {
+    const [x, , z] = tower;
+    const height = plane.place[1];
+    const nose = pointOf(plane, [3, 0, 0]);
+    for (const item of [...resting]) {
+      const [left, up, near] = item.place;
+      if (item.leaving > 0) continue;
+      if (Math.abs(left - x) > 2 || Math.abs(near - z) > 1.4) continue;
+      const above = up - height;
+      const hit = Math.exp(-((above / 0.95) ** 2));
+      // What stood on the ones that were hit comes down with less speed.
+      const force =
+        above > 0
+          ? 0.42 + 0.75 * hit
+          : 0.25 + 0.9 * hit * clamp((up - LEVEL) / 0.5, 0.3);
+      knock(item, [4.4, 2.9 - 1.5 * clamp(above), -0.5], force);
+    }
+    smoke.puff("dust", nose, [1.4, 0.8, 0.4], 9);
+    smoke.puff("spark", nose, [2.4, 1.4, 0.6], 16);
+    smoke.puff("fire", pointOf(plane, BURNING), [1.6, 0.5, 0.2], 9);
+    crash = startCrash(plane, speed * 0.85, on.strip, HEIGHT.ground);
+    if (wreck) wreck.age = Math.max(wreck.age, CLEARED);
+    const end = pointOf(plane, wingEnd(1));
+    scrap = {
+      body: { ...plane, place: end },
+      speed: [2.6, 3.4, -2],
+    };
+    dash = null;
+  };
+
+  /** One step of everything that a crash leaves behind. */
+  const burn = (elapsed: number) => {
+    if (scrap) {
+      const { body, speed } = scrap;
+      speed[1] -= GRAVITY * elapsed;
+      const [x, y, z] = body.place;
+      const floor = HEIGHT.ground + 0.08;
+      const next = y + speed[1] * elapsed;
+      const lies = next <= floor;
+      if (lies) {
+        speed[1] = speed[1] < -2 ? speed[1] * -0.3 : 0;
+        speed[0] *= 0.6;
+        speed[2] *= 0.6;
+      }
+      scrap.body = {
+        place: [
+          x + speed[0] * elapsed,
+          Math.max(floor, next),
+          z + speed[2] * elapsed,
+        ],
+        course: body.course + (lies ? 0 : 2.4 * elapsed),
+        roll: lies ? body.roll * 0.6 : body.roll + 6 * elapsed,
+        pitch: lies ? body.pitch * 0.6 : body.pitch + 3.1 * elapsed,
+      };
+    }
+    if (crash) {
+      crash.age += elapsed;
+      const { body, rush: fast, still } = crashAt(crash);
+      const down = crash.age > crash.air;
+      const fire = pointOf(body, BURNING);
+      smoke.puff("smoke", fire, [0.3, 0.3, 0.3], elapsed * 24);
+      smoke.puff("fire", fire, [0, 0.2, 0], elapsed * 7);
+      if (down) {
+        const first = crash.age - elapsed <= crash.air;
+        const part = fast / 5;
+        for (const [along, side] of [
+          [-0.4, 0.4],
+          [0.7, -0.4],
+        ]) {
+          const under = pointOf(body, [along, -0.6, side]);
+          const back: Point = [0.2, 0.5, 0.9 * part];
+          smoke.puff("dust", under, back, first ? 9 : elapsed * 19 * part);
+          smoke.puff("spark", under, [0.4, 1.3, 1.5], elapsed * 26 * part);
+        }
+      }
+      // It takes containers with it that lie on its way.
+      if (body.place[1] < HEIGHT.ground + 1.4) {
+        for (const item of [...resting]) {
+          const [x, y, z] = item.place;
+          const [left, , near] = body.place;
+          if (
+            item.leaving === 0 &&
+            y < HEIGHT.ground + 2 &&
+            Math.hypot(x - left, z - near) < 1.9 &&
+            fast > 0.8
+          ) {
+            const away = x < left ? -2.6 : 2.6;
+            knock(item, [away, 2.2, -1.5], 0.35 + 0.1 * fast);
+          }
+        }
+      }
+      if (still) {
+        wreck = { body, age: 0 };
+        crash = null;
+        // The next aeroplane is already on its way.
+        flown = PAST;
+      }
+      return body;
+    }
+    if (!wreck) return null;
+    wreck.age += elapsed;
+    const left = clamp((BURN - wreck.age) / BURN);
+    const fire = pointOf(wreck.body, BURNING);
+    smoke.puff("smoke", fire, [0.25, 1.3, 0.1], elapsed * 15 * left ** 0.6);
+    smoke.puff("fire", fire, [0, 0.4, 0], elapsed * 8 * clamp(left * 2 - 1));
+    if (wreck.age > CLEARED + 1.5) {
+      wreck = null;
+      scrap = null;
+    }
+    return null;
   };
 
   /** Containers without support come down. */
@@ -630,16 +930,19 @@ export const createFlight = () => {
   };
 
   const lying = (): Loose[] =>
-    resting.flatMap(({ cargo: load, label, place, course, leaving: left }) => {
-      const body = { cargo: load, label, course, roll: 0, pitch: 0 };
-      const fade = 1 - clamp(left / 0.8);
-      const surface = place[1] - BOX.height / 2 + 0.02;
-      const floor: Point = [place[0], surface, place[2]];
-      return [
-        { ...body, place: floor, shadow: true, fade: fade * 0.45 },
-        { ...body, place, shadow: false, fade },
-      ];
-    });
+    resting.flatMap(
+      ({ cargo: load, label, place, leaving: left, ...turns }) => {
+        const { course, pitch } = turns;
+        const body = { cargo: load, label, course, roll: 0, pitch };
+        const fade = 1 - clamp(left / 0.8);
+        const surface = place[1] - BOX.height / 2 + 0.02;
+        const floor: Point = [place[0], surface, place[2]];
+        return [
+          { ...body, pitch: 0, place: floor, shadow: true, fade: fade * 0.45 },
+          { ...body, place, shadow: false, fade },
+        ];
+      },
+    );
 
   return {
     /** A still picture, with containers on their way down. */
@@ -684,6 +987,7 @@ export const createFlight = () => {
         loose: [...lying(), ...airborne()],
         torn: [],
         trails: [],
+        ...{ wreck: null, scrap: null, soft: new Float32Array(0) },
       };
     },
 
@@ -700,6 +1004,11 @@ export const createFlight = () => {
         torn = [];
         trails = [];
         dash = null;
+        crash = null;
+        wreck = null;
+        scrap = null;
+        aim = [0, 0];
+        smoke.clear();
         cargo = load;
         pose = berth;
         // The first pass over the land starts almost at once.
@@ -759,6 +1068,24 @@ export const createFlight = () => {
       const entering = leaving || passing ? 0 : (1 - clamp(flown / IN)) ** 3;
       const past = passing ? clamp(flown / PAST) : null;
       let plane = planeAt(moment, ahead, entering, past);
+      /** Its speed on the way past, and how the air passes it. */
+      const cruise = passing ? (2 * reach(aspect)) / PAST : 0;
+      const [forward, , aside] = turned([1, 0, 0], plane);
+      // Behind a wing the air also sinks a little.
+      const wind: Point = [cruise - forward * AIR, -0.42, -aside * AIR];
+
+      // It turns to a tower on its way, and does not see it in time.
+      const tower = passing && !crash ? towerAhead(noseAt) : null;
+      const turn = 1 - Math.exp(-elapsed / 0.8);
+      const wanted = tower
+        ? [
+            Math.min(0, tower.place[1] - 0.2 - plane.place[1]),
+            tower.place[2] - NOSE[1] - plane.place[2],
+          ]
+        : [0, 0];
+      aim = aim.map((value, index) => mix(value, wanted[index], turn));
+      const [x, y, z] = plane.place;
+      plane = { ...plane, place: [x, y + aim[0], z + aim[1]] };
       trails = trails.filter((trail) => {
         trail.fade -= (elapsed / VANISH) * 0.8;
         return trail.fade > 0;
@@ -776,7 +1103,22 @@ export const createFlight = () => {
         if (dash >= DASH && dash - elapsed < DASH) trails.push(hurry);
         if (dash >= DASH) hurry = null;
       }
-      seen = leaving || dash !== null ? null : plane;
+      const before = noseAt;
+      noseAt = plane.place[0] + NOSE[0];
+      if (tower && noseAt > before && !outside) {
+        const [left, top, near] = tower.place;
+        const met =
+          left - BOX.length / 2 <= noseAt &&
+          Math.abs(plane.place[2] + NOSE[1] - near) < 1.2 &&
+          top > plane.place[1] - 0.8;
+        if (met) collide(plane, tower.place, cruise, moment);
+      }
+      const damaged = burn(elapsed);
+      if (damaged) {
+        plane = damaged;
+        noseAt = -Infinity;
+      }
+      seen = leaving || dash !== null || damaged ? null : plane;
 
       sinceDrop += elapsed;
       const from = pointOf(plane, RAMP);
@@ -792,7 +1134,8 @@ export const createFlight = () => {
           : dropped === 0
             ? IN * 0.6
             : berth.every * 0.6;
-      if (ready && dash === null && berth.every > 0 && sinceDrop > wait) {
+      const calm = dash === null && !damaged;
+      if (ready && calm && berth.every > 0 && sinceDrop > wait) {
         ids += 1;
         air.push({
           id: ids,
@@ -828,7 +1171,11 @@ export const createFlight = () => {
         return true;
       });
 
-      plunging = plunging.filter((item) => plunge(item, elapsed, moment));
+      plunging = plunging.filter((item) =>
+        item.twist === undefined
+          ? plunge(item, elapsed, moment)
+          : tumble(item, elapsed, moment),
+      );
       settle(elapsed);
       if (held) carry(held, moment, elapsed);
 
@@ -842,9 +1189,22 @@ export const createFlight = () => {
         return item.leaving < 0.8;
       });
 
+      // The ends of the wings draw lines in the air. Their height is from the
+      // eye, so they stay with the aeroplane while the page moves.
+      const ends = [1, -1].map((side): Point => {
+        const [left, up, near] = pointOf(plane, wingEnd(side));
+        return [left, up - altitude, near];
+      });
+      smoke.step(elapsed, damaged ? null : ends, wind);
+
+      const melted = wreck ? clamp((wreck.age - CLEARED) / 1.5) : 0;
+      const ruin = damaged ?? wreck?.body;
       return {
         cargo,
-        plane,
+        plane: damaged ? null : plane,
+        wreck: ruin ? { ...ruin, fade: 1 - melted } : null,
+        scrap: scrap?.body ?? null,
+        soft: smoke.corners(altitude),
         drops: shown,
         loose: [...lying(), ...airborne()],
         torn,

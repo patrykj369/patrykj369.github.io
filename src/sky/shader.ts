@@ -94,7 +94,12 @@ vec3 heaven(vec3 ray, vec3 light) {
   return colour;
 }
 
-/** Fields, woods and a river, with towns after dark and a runway at the end. */
+/** A strip of this half width around a line, soft over one pixel. */
+float band(float off, float wide, float pixel) {
+  return smoothstep(wide + pixel, wide - pixel, abs(off));
+}
+
+/** Fields, woods and a river, with towns after dark and an airport at the end. */
 vec3 land(vec3 eye, vec3 ray, vec3 light, vec3 air) {
   float t = (ground - eye.y) / min(ray.y, -0.0004);
   vec3 p = eye + ray * t;
@@ -113,40 +118,80 @@ vec3 land(vec3 eye, vec3 ray, vec3 light, vec3 air) {
   colour = mix(colour, wood, smoothstep(0.4, 0.12, min(edge.x, edge.y)) * 0.8);
   colour = mix(colour, vec3(0.3, 0.33, 0.19), smoothstep(1.0, 9.0, dot2.y));
   colour = mix(colour, wood, smoothstep(0.55, 0.62, noise(vec3(g * 0.05, 1.0))));
-  colour *= 0.72 + 0.56 * noise(vec3(p.xz * 2.3, 4.0));
-  vec3 lit = colour * (body * 1.15 + horizon * 0.3 + sunColour * 0.5 * (max(light.y, 0.0) + 0.16));
+  // Finer grain where a pixel is small enough to show it.
+  float grass = 0.5 * noise(vec3(p.xz * 2.3, 4.0));
+  float finer = smoothstep(0.17, 0.05, dot2.y), finest = smoothstep(0.05, 0.015, dot2.y);
+  grass += 0.28 * (finer > 0.0 ? mix(0.5, noise(vec3(p.xz * 8.7, 6.0)), finer) : 0.5);
+  grass += 0.22 * (finest > 0.0 ? mix(0.5, noise(vec3(p.xz * 31.0, 2.0)), finest) : 0.5);
+  colour *= 0.66 + 0.68 * grass;
+  vec3 shine = body * 1.15 + horizon * 0.3 + sunColour * 0.5 * (max(light.y, 0.0) + 0.16);
+  vec3 lit = colour * shine;
   // One river per wide strip of land, it winds towards the horizon.
   float bed = g.x + 46.0 * noise(vec3(g.y * 0.021, 0.5, 5.0)) + 9.0 * noise(vec3(g.y * 0.09, 4.5, 5.0));
   float river = abs(mod(bed, 170.0) - 85.0);
   float close = smoothstep(16.0, 5.0, eye.y - ground);
   lit = mix(lit, mix(middle, horizon, 0.7) * 0.9, smoothstep(2.3 + dot2.x, 2.0 - dot2.x, river) * (1.0 - close));
 
-  // Towns.
+  // Towns. None of them is next to the airport.
+  float quiet = 1.0;
+  vec2 way = vec2(-0.2873, -0.9578);
+  vec2 off = p.xz - strip;
+  float along = dot(off, way), across = dot(off, vec2(-way.y, way.x));
+  if (close > 0.0) quiet = 1.0 - close * smoothstep(170.0, 90.0, length(vec2(across, along - 30.0)));
   vec2 street = floor(g / 1.4);
   float town = smoothstep(0.52, 0.7, noise(vec3(g * 0.035, 2.0)));
   vec2 lampSize = max(vec2(0.07), dot2 * 0.9);
   float lamp = smoothstep(1.0, 0.0, length((fract(g / 1.4) - 0.5) * 1.4 / lampSize));
   lamp *= step(1.0 - 0.55 * town - 0.01, chance(street + 7.0)) * min(1.0, 0.45 / lampSize.y);
-  lit += stars * lamp * vec3(1.0, 0.74, 0.42);
+  lit += stars * lamp * quiet * vec3(1.0, 0.74, 0.42);
 
-  // The runway where the flight ends.
+  // The airport where the flight ends.
   if (close > 0.0) {
-    vec2 way = normalize(vec2(-0.3, -1.0));
-    vec2 off = p.xz - strip;
-    float along = dot(off, way), across = dot(off, vec2(-way.y, way.x));
     vec2 soft = max(dot2, vec2(0.012));
+    // Mown grass, in wide lanes along the runway.
+    float inside = smoothstep(-31.0, -30.4, across) * smoothstep(13.6, 13.0, across)
+      * smoothstep(-14.0, -13.4, along) * smoothstep(190.0, 170.0, along);
+    float lane = smoothstep(-0.25, 0.25, sin(across * 1.9));
+    vec3 turf = vec3(0.2, 0.33, 0.16) * (0.9 + 0.2 * lane * smoothstep(1.1, 0.2, soft.x));
+    lit = mix(lit, turf * (0.66 + 0.68 * grass) * shine, inside * close);
+
+    // Taxiway, its links to the runway, and the place in front of the hangars.
+    vec3 stone = body * 1.2 + horizon * 0.4 + sunColour * 0.12;
+    float grit = 0.75 * noise(vec3(p.xz * 5.0, 8.0)) + 0.25 * (finest > 0.0 ? noise(vec3(p.xz * 40.0, 5.0)) : 0.5);
+    float starts = smoothstep(-6.0, -5.8, along);
+    float taxi = band(across + 9.4, 1.15, soft.x) * starts;
+    float link = min(abs(along - 9.0), min(abs(along - 36.0), abs(along - 72.0)));
+    float links = band(link, 1.15, soft.y) * band(across + 6.0, 3.6, soft.x);
+    float apron = band(along - 33.0, 13.0, soft.y) * band(across + 15.6, 5.6, soft.x);
+    float paved = max(taxi, max(links, apron));
+    float joints = apron * max(band(fract(along / 2.6) - 0.5, 0.012, soft.y * 0.4), band(fract(across / 2.6) - 0.5, 0.012, soft.x * 0.4));
+    vec3 slab = (0.17 + 0.06 * grit + 0.05 * apron) * (1.0 - 0.28 * joints) * stone;
+    lit = mix(lit, slab, paved * close);
+    vec3 yellow = vec3(0.86, 0.66, 0.2) * (body * 0.9 + horizon * 0.45 + sunColour * 0.25);
+    float guide = band(across + 9.4, 0.045, soft.x) * starts * min(1.0, 0.06 / soft.x);
+    guide = max(guide, band(link, 0.045, soft.y) * band(across + 6.0, 3.4, soft.x) * min(1.0, 0.06 / soft.y));
+    lit = mix(lit, yellow, guide * close * 0.8);
+    vec2 blue = vec2(abs(across + 9.4) - 1.35, (fract(along / 2.2) - 0.5) * 2.2);
+    float sideLamp = smoothstep(1.0, 0.1, length(blue / max(vec2(0.07), dot2 * 1.3))) * starts * (1.0 - links) * (1.0 - apron);
+    lit += sideLamp * close * stars * vec3(0.25, 0.5, 1.2);
+
     float begins = smoothstep(-0.2, 0.2, along);
-    float road = smoothstep(2.6 + soft.x, 2.6 - soft.x, abs(across)) * begins;
-    vec3 asphalt = (0.13 + 0.05 * noise(vec3(p.xz * 5.0, 8.0))) * (body * 1.2 + horizon * 0.4 + sunColour * 0.12);
+    float road = band(across, 2.6, soft.x) * begins;
+    vec3 asphalt = (0.115 + 0.055 * grit) * stone;
+    // Rubber where the wheels come down.
+    float worn = band(across, 1.15, 0.5) * smoothstep(3.0, 7.0, along) * smoothstep(34.0, 14.0, along);
+    asphalt *= 1.0 - worn * (0.22 + 0.3 * noise(vec3(across * 7.0, along * 0.22, 3.0)));
     lit = mix(lit, asphalt, road * close);
-    float stripe = smoothstep(0.1 + soft.x, 0.1 - soft.x, abs(across)) * step(fract(along / 4.0), 0.55) * step(3.0, along);
-    stripe += smoothstep(0.06 + soft.x, 0.06 - soft.x, abs(abs(across) - 2.35));
+    float stripe = band(across, 0.1, soft.x) * step(fract(along / 4.0), 0.55) * step(3.0, along);
+    stripe += band(abs(across) - 2.35, 0.06, soft.x);
     stripe += step(0.6, along) * step(along, 2.2) * step(abs(across), 2.0) * smoothstep(0.3, 0.2, abs(fract(across / 0.5) - 0.5));
+    // Marks of the touchdown zone.
+    stripe += band(abs(across) - 1.05, 0.28, soft.x) * (band(along - 12.0, 1.5, soft.y) + band(along - 24.0, 1.1, soft.y) + band(along - 36.0, 1.1, soft.y));
     vec3 white = vec3(0.85) * (body * 0.9 + horizon * 0.45 + sunColour * 0.25);
     lit = mix(lit, white, clamp(stripe, 0.0, 1.0) * begins * close * 0.85);
     vec2 bulb = vec2(abs(across) - 2.95, (fract(along / 2.6) - 0.5) * 2.6);
-    float shine = smoothstep(1.0, 0.1, length(bulb / max(vec2(0.1), dot2 * 1.7)));
-    lit += shine * begins * close * (0.25 + 1.25 * stars) * vec3(1.0, 0.84, 0.56);
+    float glare = smoothstep(1.0, 0.1, length(bulb / max(vec2(0.1), dot2 * 1.7)));
+    lit += glare * begins * close * (0.25 + 1.25 * stars) * vec3(1.0, 0.84, 0.56);
   }
   return mix(lit, mix(haze, air, 0.65), 1.0 - exp(-0.0044 * t));
 }
@@ -254,7 +299,7 @@ void main() {
   seen = turn(p) + spot - vec3(look.x * 0.6, altitude, 0.0);
   float w = -seen.z;
   vec2 uv = seen.xy * lens - w * vec2(look.x * 0.05, tilt);
-  gl_Position = vec4(uv.x * 2.0 * canvas.y / canvas.x, uv.y * 2.0, w * 1.05 - 2.05, w);
+  gl_Position = vec4(uv.x * 2.0 * canvas.y / canvas.x, uv.y * 2.0, w * 1.016 - 2.016, w);
   facing = turn(normal);
   paint = tint;
   at = cell + label * extra.x;
@@ -268,7 +313,7 @@ precision highp float;
 uniform sampler2D atlas, veil;
 uniform vec2 canvas;
 uniform vec3 sun, sunColour, horizon, middle, body, haze;
-uniform float stars, altitude, fade, shadow, stretch;
+uniform float stars, altitude, fade, shadow, stretch, readable;
 uniform vec2 deep;
 varying vec3 facing, paint, seen;
 varying vec2 at;
@@ -288,7 +333,7 @@ void main() {
   vec3 lit = around * 0.6 + sunColour * (1.1 * key + 0.62 * side) + 0.06;
   lit *= 1.0 - 0.3 * inside;
   // The moon is weak, so names stay readable after dark.
-  lit += stars * vec3(0.54, 0.46, 0.36) * (0.45 + 0.55 * side);
+  lit += readable * stars * vec3(0.54, 0.46, 0.36) * (0.45 + 0.55 * side);
   vec3 colour = skin * lit;
   colour = mix(colour, vec3(1.0, 0.8, 0.48), lamp * smoothstep(0.1, 0.8, stars));
   colour = mix(colour, haze, 0.36 * (1.0 - exp(-0.0032 * dot(seen, seen))));
@@ -304,4 +349,49 @@ void main() {
   }
   vec4 clouds = texture2D(veil, gl_FragCoord.xy / canvas);
   gl_FragColor = vec4(clouds.rgb + colour * (1.0 - clouds.a), 1.0) * left;
+}`;
+
+/** Smoke, dust and the air behind the wings: soft pieces that face the eye. */
+export const softVertexShader = `
+precision highp float;
+attribute vec3 place;
+attribute vec2 middle;
+attribute vec4 matter;
+uniform vec2 look, canvas;
+uniform float altitude, tilt, lens;
+varying vec2 at;
+varying vec4 stuff;
+
+void main() {
+  vec3 seen = place - vec3(look.x * 0.6, altitude, 0.0);
+  float w = -seen.z;
+  vec2 uv = seen.xy * lens - w * vec2(look.x * 0.05, tilt);
+  gl_Position = vec4(uv.x * 2.0 * canvas.y / canvas.x, uv.y * 2.0, w * 1.016 - 2.016, w);
+  at = middle;
+  stuff = matter;
+}`;
+
+export const softFragmentShader = `
+precision highp float;
+uniform sampler2D grain;
+uniform vec3 sunColour, horizon, body;
+uniform float stars, presence;
+varying vec2 at;
+varying vec4 stuff;
+
+void main() {
+  float left = max(0.0, 1.0 - dot(at, at));
+  float seed = stuff.w;
+  // Smoke has lumps, the air behind a wing is even.
+  if (seed >= 0.0) {
+    vec2 spot = at * 0.007 + vec2(seed, fract(seed * 7.3));
+    float lumps = 0.65 * texture2D(grain, spot).x + 0.35 * texture2D(grain, spot * 2.3).y;
+    left = clamp(left * 1.5 - lumps * 0.75, 0.0, 1.0);
+  }
+  vec3 light = body * 0.55 + horizon * 0.35 + sunColour * 0.22 + stars * vec3(0.16, 0.17, 0.2);
+  vec3 colour = stuff.x * light * (0.8 + 0.3 * at.y);
+  vec3 fire = mix(vec3(0.95, 0.3, 0.07), vec3(1.0, 0.82, 0.45), left);
+  colour = mix(colour, fire, clamp(stuff.y, 0.0, 1.0));
+  float thick = left * stuff.z * presence;
+  gl_FragColor = vec4(colour * thick, thick);
 }`;

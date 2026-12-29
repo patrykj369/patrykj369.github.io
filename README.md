@@ -16,8 +16,8 @@ A bilingual (PL/EN) Azure-focused portfolio website for Patryk Jabłoński, buil
 - One flight above the clouds: a live sky behind the whole page, a descent into the clouds with the scroll, separate light for every project
 - Light theme from morning to night, dark theme from moonrise to sunrise; follows the system until the visitor picks one (`portfolio.theme` in localStorage)
 - Clouds drawn by one small WebGL shader without a 3D library, at up to 30 frames per second, at low resolution behind text, with a still picture when WebGL is missing or slow
-- A cargo aeroplane that drops containers on parachutes, each with a technology of the project on screen. Click one to cut it loose, click the aeroplane to send it on. At the footer the containers can be lifted, carried and stacked
-- Scrolling is a descent: from above the clouds, over the land, to a runway at the footer
+- A cargo aeroplane that drops containers on parachutes, each with a technology of the project on screen. Click one to cut it loose, click the aeroplane to send it on. At the footer the containers can be lifted, carried and stacked. A tower of five or more is in its way: it knocks the tower over, loses the end of a wing and makes an emergency landing
+- Scrolling is a descent: from above the clouds, over the land, to an airport at the footer
 - Interactive list of parts with descriptions for every project
 - Technologies linked to the projects that use them
 - Text that comes out of the mist with CSS scroll-driven animations where the browser supports them

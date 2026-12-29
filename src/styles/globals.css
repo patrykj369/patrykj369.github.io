@@ -137,6 +137,16 @@ body {
   display: none;
 }
 
+/* A container is in the hand of the reader. */
+[data-holding] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-holding] * {
+  cursor: grabbing !important;
+}
+
 .sky__mist {
   position: absolute;
   inset: 0;

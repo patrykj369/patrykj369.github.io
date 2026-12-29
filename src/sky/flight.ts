@@ -91,6 +91,8 @@ export interface Moment {
   altitude: number;
   seconds: number;
   elapsed: number;
+  /** Where the reader looks, as in `toWindow`. */
+  look: readonly [number, number];
   /** Where the reader steers, each from -1 to 1. */
   steer: readonly [number, number];
   /** Starts the flight again from the left. */
@@ -112,15 +114,37 @@ interface Plunge extends Load {
   roll: number;
   pitch: number;
   spin: number;
+  /** Seconds that it slid down from others. */
+  slid: number;
+  /** Let go by the reader: it stays in the window and comes down level. */
+  calm?: boolean;
 }
 
 interface Resting extends Load {
-  place: Point;
+  place: [number, number, number];
   course: number;
+  /** Speed down, when the one below it was taken away. */
+  sinking: number;
   /** Cut loose by the reader, so it stays longer. */
   cut: boolean;
   age: number;
   leaving: number;
+}
+
+/** The container in the hand of the reader. */
+interface Held extends Load {
+  place: [number, number, number];
+  speed: [number, number, number];
+  course: number;
+  roll: number;
+  pitch: number;
+  /** Where the pointer is, and from there to the middle of the container. */
+  hand: readonly [number, number];
+  offset: readonly [number, number];
+  /** Its depth when it was taken. */
+  base: number;
+  /** Lowest place in the window, above the footer. */
+  floor: number;
 }
 
 /** It flies away from the reader, so the open ramp is on the near side. */
@@ -152,6 +176,10 @@ const GRAVITY = 7;
 const TEAR = 1;
 /** The most containers that lie on the land: dropped and cut loose. */
 const RESTING = { dropped: 5, cut: 14 };
+/** Middle of a container that lies on the land. */
+const LEVEL = HEIGHT.ground + BOX.height / 2;
+/** Further than this part from the middle of the lower one it slides down. */
+const STEADY = 0.55;
 /** Where cut containers lie: sideways in heights of the window, depth. */
 const YARD = {
   wide: [
@@ -279,6 +307,7 @@ export const createFlight = () => {
   let sinceDrop = 0;
   let ids = 0;
   let yard = 0;
+  let held: Held | null = null;
   let bank = 0;
   let nose = 0;
   let turning = 0;
@@ -358,8 +387,60 @@ export const createFlight = () => {
         Math.abs(place[2] - z) < BOX.width * 1.1
           ? Math.max(top, place[1] + BOX.height)
           : top,
-      HEIGHT.ground + BOX.height / 2,
+      LEVEL,
     );
+
+  /** What is below a container at this height, and how high it would lie. */
+  const supportAt = ([x, y, z]: Point, self?: Resting) => {
+    let top = LEVEL;
+    let on: Resting[] = [];
+    for (const item of resting) {
+      const high = item.place[1] + BOX.height;
+      if (
+        item === self ||
+        item.leaving > 0 ||
+        high > y + 0.2 ||
+        high < top - 0.05 ||
+        Math.abs(item.place[0] - x) >= BOX.length ||
+        Math.abs(item.place[2] - z) >= BOX.width * 1.05
+      ) {
+        continue;
+      }
+      on = high > top + 0.05 ? [item] : [...on, item];
+      top = Math.max(top, high);
+    }
+    return { top, on };
+  };
+
+  /** Where a container slides that cannot stay here, or null when it can. */
+  const slopeAt = ([x, y, z]: Point, on: readonly Resting[]) => {
+    const offsets = (items: readonly Resting[]) =>
+      items.map(({ place }) => ({
+        x: (x - place[0]) / BOX.length,
+        z: (z - place[2]) / BOX.width,
+      }));
+    const outwards = (from: { x: number; z: number }) =>
+      Math.abs(from.x) > Math.abs(from.z)
+        ? ([0, Math.sign(from.x)] as const)
+        : ([2, Math.sign(from.z) || 1] as const);
+    if (on.length > 0) {
+      const below = offsets(on);
+      const steady =
+        below.some(
+          (off) => Math.max(Math.abs(off.x), Math.abs(off.z)) <= STEADY,
+        ) ||
+        (below.some((off) => off.x > 0) && below.some((off) => off.x < 0));
+      return steady ? null : outwards(below[0]);
+    }
+    // On the land there is no place inside of another container.
+    const [beside] = offsets(
+      resting.filter(
+        ({ place, leaving: left }) =>
+          left === 0 && Math.abs(place[1] - y) < BOX.height * 0.8,
+      ),
+    ).filter((off) => Math.abs(off.x) < 1 && Math.abs(off.z) < 1);
+    return beside ? outwards(beside) : null;
+  };
 
   const rest = (
     load: Load,
@@ -367,12 +448,14 @@ export const createFlight = () => {
     z: number,
     course: number,
     by: boolean,
+    height?: number,
   ) => {
     resting.push({
       cargo: load.cargo,
       label: load.label,
-      place: [x, restAt(x, z), z],
+      place: [x, height ?? restAt(x, z), z],
       course,
+      sinking: 0,
       cut: by,
       age: 0,
       leaving: 0,
@@ -394,11 +477,162 @@ export const createFlight = () => {
     rest(load, x, -depth, turn * 0.3, true);
   };
 
+  /** One step of a fall. False once it lies on the land or on another one. */
+  const plunge = (item: Plunge, elapsed: number, moment: Moment) => {
+    const { place, speed, calm } = item;
+    const before: Point = [...place];
+    speed[1] = Math.max(-24, speed[1] - GRAVITY * elapsed);
+    for (const axis of [0, 1, 2] as const) {
+      place[axis] += speed[axis] * elapsed;
+    }
+    item.pitch += item.spin * elapsed;
+    item.roll += item.spin * 0.4 * elapsed;
+    if (calm) {
+      const level = Math.exp(-elapsed / 0.12);
+      item.pitch *= level;
+      item.roll *= level;
+      const { x, scale } = toWindow(place, moment.altitude, [0, 0]);
+      const edge = moment.aspect / 2 - 0.04;
+      if (Math.abs(x) > edge) {
+        place[0] = (Math.sign(x) * edge) / scale;
+        speed[0] *= -0.4;
+      }
+    }
+    const { top, on } = supportAt([place[0], before[1], place[2]]);
+    if (place[1] > top) {
+      if (!gone(place, moment)) return true;
+      deliver(item, moment.aspect);
+      return false;
+    }
+    place[1] = top;
+    if (speed[1] < -2.4) {
+      // One bounce, then it lies flat.
+      speed[1] *= -0.27;
+      speed[0] *= 0.5;
+      item.spin *= -0.35;
+      return true;
+    }
+    const slope = slopeAt(place, on);
+    if (slope && item.slid < 1.5) {
+      const [axis, way] = slope;
+      item.slid += elapsed;
+      speed[1] = 0;
+      speed[axis] = way * 1.8;
+      return true;
+    }
+    rest(item, place[0], place[2], item.course, true, top);
+    return false;
+  };
+
+  /** Containers without support come down. */
+  const settle = (elapsed: number) => {
+    for (const item of [...resting].sort((a, b) => a.place[1] - b.place[1])) {
+      const { top } = supportAt(item.place, item);
+      if (item.place[1] > top + 0.005) {
+        item.sinking += GRAVITY * elapsed;
+        item.place[1] = Math.max(top, item.place[1] - item.sinking * elapsed);
+      } else {
+        item.sinking = 0;
+      }
+    }
+  };
+
+  /** Moves the held container to the pointer. */
+  const carry = (item: Held, moment: Moment, elapsed: number) => {
+    const { altitude, aspect, look } = moment;
+    const { lens, tilt } = EYE;
+    const edge = aspect / 2 - 0.04;
+    const side = clamp(item.hand[0] + item.offset[0], -edge, edge);
+    const up = clamp(item.hand[1] + item.offset[1], item.floor, 0.44);
+    let depth = item.base;
+    // Lower than the land at its depth, it comes closer over the land.
+    const low = toWindow([0, LEVEL, depth], altitude, look).y;
+    if (up < low) depth = (-lens * (LEVEL - altitude)) / (up + tilt);
+    // Over another container it moves above it, so it is easy to stack.
+    let highest = -Infinity;
+    for (const { place, leaving: left } of resting) {
+      const below = toWindow(place, altitude, look);
+      const over =
+        left === 0 &&
+        up > below.y &&
+        Math.abs(side - below.x) < BOX.length * STEADY * below.scale;
+      if (over && below.y > highest) {
+        highest = below.y;
+        depth = place[2];
+      }
+    }
+    const scale = lens / -depth;
+    const x = (side + look[0] * 0.05) / scale + look[0] * 0.6;
+    const y = Math.max(
+      (up + tilt) / scale + altitude,
+      supportAt([x, Infinity, depth]).top,
+    );
+    const share = 1 - Math.exp(-elapsed / 0.05);
+    const wanted = [x, y, depth] as const;
+    for (const axis of [0, 1, 2] as const) {
+      const step = (wanted[axis] - item.place[axis]) * share;
+      item.place[axis] += step;
+      if (elapsed > 0) {
+        item.speed[axis] = mix(item.speed[axis], step / elapsed, share);
+      }
+    }
+    // It hangs from the hand, so it swings behind it.
+    item.pitch = mix(item.pitch, clamp(item.speed[0] * 0.05, -0.4, 0.4), share);
+    item.roll = mix(item.roll, clamp(item.speed[2] * 0.05, -0.3, 0.3), share);
+  };
+
+  const shadowOf = (item: Load & Body, fade: number): Loose => {
+    const { top } = supportAt([item.place[0], item.place[1], item.place[2]]);
+    const surface = top - BOX.height / 2 + 0.02;
+    const height = item.place[1] - top;
+    return {
+      ...item,
+      ...{ roll: 0, pitch: 0, shadow: true },
+      place: [item.place[0], surface, item.place[2]],
+      fade: fade * (1 - 0.75 * clamp(height / 4)),
+    };
+  };
+
+  /** Containers in the air near the land, with their shadows on it. */
+  const airborne = (): Loose[] =>
+    [...plunging, ...(held ? [held] : [])].flatMap((item) => {
+      const body = { ...item, shadow: false, fade: 1 };
+      return item.place[1] < HEIGHT.ground + 8
+        ? [shadowOf(item, 0.45), body]
+        : [body];
+    });
+
+  /** The container on the land, or on its way to it, under a point. */
+  const looseAt = (
+    x: number,
+    y: number,
+    { altitude, look }: Pick<Moment, "altitude" | "look">,
+    least: number,
+  ) => {
+    const near = plunging.filter(({ place }) => place[1] < HEIGHT.ground + 8);
+    let best: Resting | Plunge | null = null;
+    let nearest = Infinity;
+    for (const item of [...resting.filter(({ leaving: l }) => !l), ...near]) {
+      const box = toWindow(item.place, altitude, look);
+      const across = Math.abs(x - box.x) - BOX.length * 0.52 * box.scale;
+      const along = Math.abs(y - box.y) - BOX.height * 0.55 * box.scale;
+      const off = Math.max(across, along, 0);
+      // Inside of more than one it is the nearest one to the reader.
+      const rank = off > 0 ? 1 + off : -item.place[2] / 1000;
+      if (off <= least && rank < nearest) {
+        best = item;
+        nearest = rank;
+      }
+    }
+    return best;
+  };
+
   const lying = (): Loose[] =>
     resting.flatMap(({ cargo: load, label, place, course, leaving: left }) => {
       const body = { cargo: load, label, course, roll: 0, pitch: 0 };
       const fade = 1 - clamp(left / 0.8);
-      const floor: Point = [place[0], HEIGHT.ground + 0.02, place[2]];
+      const surface = place[1] - BOX.height / 2 + 0.02;
+      const floor: Point = [place[0], surface, place[2]];
       return [
         { ...body, place: floor, shadow: true, fade: fade * 0.45 },
         { ...body, place, shadow: false, fade },
@@ -440,11 +674,12 @@ export const createFlight = () => {
       shown = drops;
       // In a still picture the aeroplane is no target.
       seen = null;
+      if (held) carry(held, moment, Infinity);
       return {
         cargo: load,
         plane,
         drops,
-        loose: lying(),
+        loose: [...lying(), ...airborne()],
         torn: [],
         trails: [],
       };
@@ -591,33 +826,9 @@ export const createFlight = () => {
         return true;
       });
 
-      plunging = plunging.filter((item) => {
-        const { place, speed } = item;
-        speed[1] = Math.max(-24, speed[1] - GRAVITY * elapsed);
-        for (const axis of [0, 1, 2] as const) {
-          place[axis] += speed[axis] * elapsed;
-        }
-        item.pitch += item.spin * elapsed;
-        item.roll += item.spin * 0.4 * elapsed;
-        const floor = restAt(place[0], place[2]);
-        if (place[1] <= floor) {
-          if (speed[1] < -2.4) {
-            // One bounce, then it lies flat.
-            place[1] = floor;
-            speed[1] *= -0.27;
-            speed[0] *= 0.5;
-            item.spin *= -0.35;
-            return true;
-          }
-          rest(item, place[0], place[2], item.course, true);
-          return false;
-        }
-        if (gone(place, moment)) {
-          deliver(item, aspect);
-          return false;
-        }
-        return true;
-      });
+      plunging = plunging.filter((item) => plunge(item, elapsed, moment));
+      settle(elapsed);
+      if (held) carry(held, moment, elapsed);
 
       torn = torn.filter((item) => {
         item.part += elapsed / TEAR;
@@ -633,10 +844,7 @@ export const createFlight = () => {
         cargo,
         plane,
         drops: shown,
-        loose: [
-          ...lying(),
-          ...plunging.map((item) => ({ ...item, shadow: false, fade: 1 })),
-        ],
+        loose: [...lying(), ...airborne()],
         torn,
         trails: hurry ? [...trails, hurry] : trails,
       };
@@ -683,6 +891,74 @@ export const createFlight = () => {
       seen = null;
     },
 
+    /** Whether a container that can be taken is under a point of the window. */
+    touches: (
+      x: number,
+      y: number,
+      moment: Pick<Moment, "altitude" | "look">,
+      least: number,
+    ) => looseAt(x, y, moment, least) !== null,
+
+    /** Takes the container under a point. False when there is none. */
+    take: (
+      x: number,
+      y: number,
+      moment: Pick<Moment, "altitude" | "look">,
+      least: number,
+      /** How far it rises from the pointer, and how low it can go. */
+      { rise, floor }: { rise: number; floor: number },
+    ) => {
+      const item = looseAt(x, y, moment, least);
+      if (!item) return false;
+      const middle = toWindow(item.place, moment.altitude, moment.look);
+      resting = resting.filter((other) => other !== item);
+      plunging = plunging.filter((other) => other !== item);
+      held = {
+        cargo: item.cargo,
+        label: item.label,
+        place: item.place,
+        speed: [0, 0, 0],
+        course: item.course,
+        roll: "roll" in item ? item.roll : 0,
+        pitch: "pitch" in item ? item.pitch : 0,
+        hand: [x, y],
+        offset: [middle.x - x, middle.y - y + rise],
+        base: item.place[2],
+        floor,
+      };
+      return true;
+    },
+
+    /** Moves the hand with the container. */
+    move: (x: number, y: number) => {
+      if (held) held.hand = [x, y];
+    },
+
+    /** Opens the hand. The container falls, and keeps some of its speed. */
+    release: (moment: Moment, still: boolean) => {
+      if (!held) return;
+      const { speed, ...load } = held;
+      // Put down it falls straight, only a real throw keeps its speed.
+      const thrown = !still && Math.hypot(speed[0], speed[1]) > 2;
+      const [x, y] = thrown ? speed : [0, 0];
+      held = null;
+      const item: Plunge = {
+        ...load,
+        slid: 0,
+        speed: [clamp(x * 0.6, -4, 4), clamp(y * 0.5, -3, 3), 0],
+        spin: 0,
+        calm: true,
+      };
+      if (!still) {
+        plunging.push(item);
+        return;
+      }
+      for (let step = 0; step < 400; step += 1) {
+        if (!plunge(item, 0.02, moment)) break;
+      }
+      for (let step = 0; step < 100; step += 1) settle(0.02);
+    },
+
     /** Tears the parachute of one container, which then falls to the land. */
     cut: (id: number, aspect: number, still: boolean) => {
       const drop = shown.find((item) => item.id === id);
@@ -704,6 +980,7 @@ export const createFlight = () => {
         roll: drop.roll,
         pitch: drop.pitch,
         spin: id % 2 ? 1.5 : -1.7,
+        slid: 0,
       });
     },
   };

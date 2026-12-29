@@ -265,6 +265,10 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     let look: [number, number] = [0, 0];
     let target: [number, number] = [0, 0];
 
+    /** The pointer that holds a container, and whether it was used for that. */
+    let hand: number | null = null;
+    let handled = false;
+
     const veiled = () => state.veil > VEIL * 0.9;
 
     // Behind the mist and in motion nobody sees detail, so it is not drawn.
@@ -294,6 +298,7 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       const moment: Moment = {
         aspect,
         altitude,
+        look,
         seconds: now / 1000,
         elapsed: Math.min(elapsed, 100) / 1000,
         steer: [target[0] + gust * 0.25, target[1] - gust * 0.8],
@@ -377,11 +382,14 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       frame = 0;
       if (!working || document.hidden) return;
       const elapsed = now - drawnAt;
-      const interval = 1000 / (veiled() ? 20 : 30);
+      // A held container follows the hand closely.
+      const interval = 1000 / (hand !== null ? 60 : veiled() ? 20 : 30);
       if (still || elapsed >= interval - 4) {
         // Give up detail first, then movement, when the computer is slow.
         slow =
-          !still && elapsed > interval + 25 && elapsed < 1000 ? slow + 1 : 0;
+          !still && hand === null && elapsed > interval + 25 && elapsed < 1000
+            ? slow + 1
+            : 0;
         if (slow > 8) {
           slow = 0;
           budget *= 0.6;
@@ -417,6 +425,8 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     const onMove = () => {
       scrolledAt = performance.now();
       onScroll();
+      // The land goes out of sight, so the container stays there.
+      if (state.arrival < 0.6) letGo();
     };
     const onPointer = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || still) return;
@@ -425,29 +435,103 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
         1 - (event.clientY / window.innerHeight) * 2,
       ];
     };
-    /** What flies under the pointer, unless the page has something there. */
-    const findAt = (event: MouseEvent, least: number) => {
-      const { innerWidth: width, innerHeight: height } = window;
-      const covered =
-        !(event.target instanceof Element) ||
-        event.target.closest(
-          "a, button, summary, .sheet, .site-header, [role='dialog'], dialog",
-        );
-      if (covered || veiled() || state.covered || !working) return null;
-      return flight.find(
-        (event.clientX - width / 2) / height,
-        0.5 - event.clientY / height,
-        { altitude },
-        look,
-        least / height,
-      );
-    };
+    /** A place in the window: from its middle, in its heights. */
+    const placeOf = ({ clientX, clientY }: MouseEvent) =>
+      [
+        (clientX - window.innerWidth / 2) / window.innerHeight,
+        0.5 - clientY / window.innerHeight,
+      ] as const;
+    /** Whether the page has something of its own under the pointer. */
+    const isCovered = ({ target: over }: Event) =>
+      veiled() ||
+      state.covered ||
+      !working ||
+      !(over instanceof Element) ||
+      over.closest(
+        "a, button, summary, .sheet, .site-header, [role='dialog'], dialog",
+      ) !== null;
+    /** What flies under the pointer. */
+    const findAt = (event: MouseEvent, least: number) =>
+      isCovered(event)
+        ? null
+        : flight.find(
+            ...placeOf(event),
+            { altitude },
+            look,
+            least / window.innerHeight,
+          );
     const onAim = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      const found = findAt(event, 14);
-      document.body.style.cursor = found === null ? "" : "pointer";
+      if (event.pointerType !== "mouse" || hand !== null) return;
+      const lies =
+        !isCovered(event) &&
+        flight.touches(
+          ...placeOf(event),
+          { altitude, look },
+          4 / window.innerHeight,
+        );
+      const found = lies ? null : findAt(event, 14);
+      document.body.style.cursor = lies
+        ? "grab"
+        : found === null
+          ? ""
+          : "pointer";
     };
+
+    // Containers on the land can be taken, carried and put on each other.
+    const onTake = (event: PointerEvent) => {
+      if (hand !== null) return;
+      handled = false;
+      if (event.button !== 0 || isCovered(event)) return;
+      const height = window.innerHeight;
+      const mouse = event.pointerType === "mouse";
+      const footer = document.querySelector(".site-footer");
+      const lowest = footer?.getBoundingClientRect().top ?? height;
+      const taken = flight.take(
+        ...placeOf(event),
+        { altitude, look },
+        (mouse ? 4 : 18) / height,
+        {
+          // A finger covers what is under it.
+          rise: mouse ? 0.012 : 0.05,
+          floor: 0.5 - Math.min(lowest, height) / height + 0.05,
+        },
+      );
+      if (!taken) return;
+      hand = event.pointerId;
+      handled = true;
+      root.dataset.holding = "";
+      wake();
+    };
+    const onCarry = (event: PointerEvent) => {
+      if (event.pointerId !== hand) return;
+      flight.move(...placeOf(event));
+      wake();
+    };
+    const letGo = () => {
+      if (hand === null) return;
+      hand = null;
+      delete root.dataset.holding;
+      document.body.style.cursor = "";
+      flight.release(
+        {
+          ...{ altitude, look, seconds: 0, elapsed: 0, steer: [0, 0] },
+          aspect: window.innerWidth / window.innerHeight,
+          fresh: false,
+        },
+        still,
+      );
+      wake();
+    };
+    const onRelease = (event: PointerEvent) => {
+      if (event.pointerId === hand) letGo();
+    };
+    /** While a container is held the page does not scroll or select text. */
+    const onGrip = (event: Event) => {
+      if (hand !== null && event.cancelable) event.preventDefault();
+    };
+
     const onClick = (event: MouseEvent) => {
+      if (handled) return;
       const found = findAt(event, 24);
       if (found === null) return;
       if (found === "plane") flight.dash();
@@ -487,6 +571,16 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("pointermove", onAim, { passive: true });
     window.addEventListener("click", onClick);
+    window.addEventListener("pointerdown", onTake, { passive: true });
+    window.addEventListener("pointermove", onCarry, { passive: true });
+    window.addEventListener("pointerup", onRelease);
+    window.addEventListener("pointercancel", onRelease);
+    window.addEventListener("mousedown", onGrip);
+    // Only here, so touches elsewhere never wait for this script.
+    const land = document.querySelectorAll("#contact, .site-footer");
+    for (const part of land) {
+      part.addEventListener("touchstart", onGrip, { passive: false });
+    }
     document.addEventListener("visibilitychange", wake);
     canvas.addEventListener("webglcontextlost", onLost);
     return () => {
@@ -497,6 +591,14 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("pointermove", onAim);
       window.removeEventListener("click", onClick);
+      letGo();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", onTake);
+      window.removeEventListener("pointermove", onCarry);
+      window.removeEventListener("pointerup", onRelease);
+      window.removeEventListener("pointercancel", onRelease);
+      window.removeEventListener("mousedown", onGrip);
+      for (const part of land) part.removeEventListener("touchstart", onGrip);
       document.body.style.cursor = "";
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("webglcontextlost", onLost);

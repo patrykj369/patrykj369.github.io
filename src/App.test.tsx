@@ -18,6 +18,7 @@ import {
   toWindow,
   type Berth,
   type Flight,
+  type FlightView,
   type Moment,
 } from "./sky/flight";
 import {
@@ -342,6 +343,7 @@ describe("Portfolio app", () => {
       altitude: HEIGHT.last,
       seconds: 0,
       elapsed: 0.1,
+      look: [0, 0],
       steer: [0, 0],
       fresh: false,
     };
@@ -394,6 +396,60 @@ describe("Portfolio app", () => {
       expect(lying).toHaveLength(1);
       expect(lying[0].label).toBe(drop.label);
       expect(lying[0].place[1]).toBeCloseTo(HEIGHT.ground + BOX.height / 2);
+    });
+
+    it("lets the reader lift a container, stack it and put it back", () => {
+      const land = { altitude: HEIGHT.end };
+      const moment = { ...still, ...land };
+      const quiet = { ...berth, every: 0 };
+      const onLand = (view: FlightView) =>
+        view.loose.filter(({ shadow }) => !shadow);
+      const where = (body: { place: readonly [number, number, number] }) => {
+        const { x, y } = toWindow(body.place, HEIGHT.end, [0, 0]);
+        return [x, y] as const;
+      };
+      const grip = { rise: 0, floor: -0.4 };
+
+      const flight = createFlight();
+      // Two containers fall out of sight and wait at the end of the page.
+      const { drops } = fly(flight, first, 9).view;
+      for (const { id } of drops.slice(0, 2)) flight.cut(id, 1.8, false);
+      fly(flight, first, 8);
+      const [one, two] = onLand(fly(flight, first, 1, land, quiet).view);
+      const ground = HEIGHT.ground + BOX.height / 2;
+      expect(one.place[1]).toBeCloseTo(ground);
+      expect(two.place[1]).toBeCloseTo(ground);
+
+      expect(flight.touches(...where(one), moment, 0.01)).toBe(true);
+      expect(flight.touches(0, 0.4, moment, 0.01)).toBe(false);
+      expect(flight.take(0, 0.4, moment, 0.01, grip)).toBe(false);
+
+      // Up and over the other one. In the air it follows the hand.
+      const [side, up] = where(two);
+      expect(flight.take(...where(one), moment, 0.01, grip)).toBe(true);
+      flight.move(side + 0.01, up + 0.2);
+      const carried = onLand(fly(flight, first, 1, land, quiet).view);
+      expect(carried).toHaveLength(2);
+      expect(where(carried[1])[1]).toBeCloseTo(up + 0.2, 2);
+
+      flight.release(moment, false);
+      const stacked = onLand(fly(flight, first, 3, land, quiet).view);
+      expect(stacked[1].place[1]).toBeCloseTo(ground + BOX.height);
+      expect(stacked[1].label).toBe(one.label);
+
+      // Without the lower one the upper one comes down.
+      expect(flight.take(...where(stacked[0]), moment, 0, grip)).toBe(true);
+      flight.move(side - 0.5, up + 0.1);
+      const parted = onLand(fly(flight, first, 2, land, quiet).view);
+      expect(parted[0].place[1]).toBeCloseTo(ground);
+
+      // With reduced motion it lies down at once.
+      flight.release(moment, true);
+      const calm = onLand(flight.still(quiet, first, moment));
+      expect(calm.map(({ place }) => place[1])).toEqual([
+        expect.closeTo(ground),
+        expect.closeTo(ground),
+      ]);
     });
 
     it("leans to the sides and lifts its nose after the reader", () => {

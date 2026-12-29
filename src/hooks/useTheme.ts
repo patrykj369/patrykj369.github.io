@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
+import { melt } from "../utils/transition";
 import { useMediaQuery } from "./useMediaQuery";
 
 export type Theme = "light" | "dark";
@@ -20,7 +21,7 @@ export const useTheme = () => {
   const [choice, setChoice] = useState(readChoice);
   const theme: Theme = choice ?? (systemDark ? "dark" : "light");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
@@ -31,7 +32,7 @@ export const useTheme = () => {
     } catch {
       // The choice still works for this visit.
     }
-    setChoice(next);
+    melt(() => setChoice(next));
   }, [theme]);
 
   return { theme, toggle };

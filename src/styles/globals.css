@@ -14,6 +14,8 @@
   --dive: 0;
   --arrival: 0;
   --veil: 0;
+  --haze: 0.86;
+  --lift: 1;
 }
 
 :root,
@@ -76,6 +78,16 @@
   box-sizing: border-box;
 }
 
+/* The page keeps its width when a view above it takes the scroll bar away. */
+html {
+  background: var(--mist);
+  scrollbar-gutter: stable;
+}
+
+html:has(.viewer, .cv[open], .menu) {
+  background: #030b19;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -83,7 +95,6 @@ body {
   font-size: clamp(1.0625rem, 0.9rem + 0.15vw, 1.125rem);
   line-height: 1.55;
   color: var(--text);
-  background: var(--mist);
 }
 
 ::selection {
@@ -131,7 +142,21 @@ body {
   inset: 0;
   opacity: var(--veil);
   background: var(--mist);
-  transition: background-color 900ms ease;
+}
+
+/* A layer of mist with soft edges. The page sinks through it. */
+@media (prefers-reduced-motion: no-preference) {
+  .sky__mist {
+    inset: -60% 0 auto;
+    height: 220%;
+    opacity: var(--haze);
+    background: linear-gradient(transparent, var(--mist) 23% 77%, transparent);
+    transform: translateY(calc(var(--lift) * 72.8%));
+  }
+
+  .sky canvas {
+    animation: arrive 700ms ease-out;
+  }
 }
 
 /* Keeps names of the projects readable in the upper part of the sky. */
@@ -209,6 +234,7 @@ body {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  transition: background-color 200ms ease;
 }
 
 .social-link:hover {
@@ -250,19 +276,33 @@ body {
   gap: 1rem;
   height: var(--header);
   padding-inline: var(--gutter);
-  transition:
-    color 250ms ease,
-    background-color 250ms ease;
+  transition: color 250ms ease;
 }
 
-[data-tone="mist"] .site-header {
+/* Two backgrounds that fade, because a gradient cannot change into a colour. */
+.site-header::before,
+.site-header::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  content: "";
+  transition: opacity 250ms ease;
+}
+
+.site-header::before {
   background: linear-gradient(var(--mist) 72%, transparent);
 }
 
-[data-tone="glass"] .site-header {
+.site-header::after {
   background: rgba(7, 26, 56, 0.74);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
+}
+
+[data-tone="mist"] .site-header::before,
+[data-tone="glass"] .site-header::after {
+  opacity: 1;
 }
 
 .site-header__home {
@@ -287,11 +327,15 @@ body {
   font-size: 1rem;
 }
 
+.site-header__nav a {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 7px;
+  transition: text-decoration-color 200ms ease;
+}
+
 .site-header__nav a:hover,
 .site-header__nav a[aria-current] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 7px;
+  text-decoration-color: currentColor;
 }
 
 .site-header__tools {
@@ -370,6 +414,7 @@ body {
   padding: 0.6rem 1rem;
   border-radius: 24px;
   font-size: 1.1875rem;
+  transition: background-color 200ms ease;
 }
 
 .menu__link:hover {
@@ -450,6 +495,8 @@ body {
   margin: auto calc(var(--gutter) * -1) clamp(-2.75rem, -4vh, -1.5rem);
   padding: 7rem var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
   background: linear-gradient(transparent, rgba(7, 26, 56, 0.78) 62%);
+  /* Gone before its lower edge comes into the window. */
+  opacity: clamp(0, 1.3 - var(--dive) * 3.4, 1);
 }
 
 .home__foot > p {
@@ -853,7 +900,9 @@ body {
   text-decoration-color: var(--line-strong);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.16em;
-  transition: color 200ms ease;
+  transition:
+    color 200ms ease,
+    text-decoration-color 200ms ease;
 }
 
 .skill button:hover,
@@ -1086,8 +1135,21 @@ body {
   color: var(--accent);
 }
 
+.row--link,
+.courses summary {
+  transition: color 200ms ease;
+}
+
+.row--link svg {
+  transition: transform 200ms ease;
+}
+
 .row--link:hover {
   color: var(--accent);
+}
+
+.row--link:hover svg {
+  transform: translate(2px, -2px);
 }
 
 .courses {
@@ -1111,7 +1173,27 @@ body {
   padding: 0 0 1rem 1.15rem;
 }
 
-/* End: the page climbs out of the clouds into the night. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) and (interpolate-size: allow-keywords) {
+    .courses details {
+      interpolate-size: allow-keywords;
+    }
+
+    .courses details::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height 300ms ease,
+        content-visibility 300ms allow-discrete;
+    }
+
+    .courses details[open]::details-content {
+      height: auto;
+    }
+  }
+}
+
+/* End: below the last mist there is the land. */
 .contact {
   padding-top: var(--climb);
   scroll-margin-top: calc(var(--climb) * -1);
@@ -1124,7 +1206,7 @@ body {
   min-height: calc(100svh - 5rem);
   padding-top: calc(var(--header) + 5vh);
   padding-bottom: 2.5rem;
-  opacity: clamp(0, var(--arrival) * 2.4 - 0.8, 1);
+  opacity: clamp(0, var(--arrival) * 3 - 1.3, 1);
 }
 
 .contact__view {
@@ -1274,7 +1356,7 @@ body {
     animation-range: entry 62vh entry 90vh;
   }
 
-  [data-tone="glass"] .site-header {
+  .site-header::after {
     background: rgba(7, 26, 56, 0.9);
   }
 
@@ -1504,6 +1586,10 @@ body {
 @media (max-width: 640px) and (max-height: 599px), (max-height: 319px) {
   .home__view {
     position: relative;
+  }
+
+  .home__view,
+  .home__foot {
     opacity: 1;
   }
 
@@ -1516,6 +1602,30 @@ body {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* One view melts into the next: the theme, the menu, the CV and pictures. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
+.menu,
+.cv[open] {
+  view-transition-name: panel;
+}
+
+::view-transition-new(panel):only-child {
+  animation: rise 260ms ease-out;
+}
+
+::view-transition-old(panel):only-child {
+  animation: rise 200ms ease-in reverse;
+}
+
+::view-transition-group(picture) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 /* Picture in full size */
@@ -1557,6 +1667,7 @@ body {
 }
 
 .viewer__image img {
+  view-transition-name: picture;
   width: auto;
   max-width: calc(100vw - 1.5rem);
   height: auto;

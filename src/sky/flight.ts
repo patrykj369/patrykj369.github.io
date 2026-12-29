@@ -1,4 +1,4 @@
-import { BOX, DROP_HEIGHT, LABELS, PLANE_LENGTH, RAMP } from "./plane";
+import { BOX, DROP_HEIGHT, LABELS, OUTLINE, PLANE_LENGTH, RAMP } from "./plane";
 
 type Point = readonly [number, number, number];
 
@@ -24,7 +24,8 @@ export interface Berth {
   side: number;
   up: number;
   depth: number;
-  /** Seconds between two containers. None are dropped at 0. */
+  /** Seconds between two containers. At 0 it drops none, and over the land it
+   * waits outside of the window. */
   every: number;
   /** Speed of the containers to the left, down and towards the reader. */
   wind: Point;
@@ -52,6 +53,14 @@ export interface Drop extends Body, Load {
   id: number;
   /** How open the parachute is, 0 to 1. */
   open: number;
+  fade: number;
+}
+
+/** What the engines leave behind when the aeroplane is in a hurry. */
+export interface Trail extends Body {
+  /** Its length. */
+  stretch: number;
+  fade: number;
 }
 
 /** A container without its parachute, in the air or on the land. */
@@ -69,11 +78,10 @@ export interface FlightView {
   /** What the aeroplane has on board. */
   cargo: readonly string[];
   plane: Body;
-  /** How much the wings bend. */
-  bend: number;
   drops: Drop[];
   loose: Loose[];
   torn: Torn[];
+  trails: Trail[];
 }
 
 /** The window and the reader at one moment. */
@@ -121,8 +129,14 @@ const BANK = -0.2;
 /** Seconds to fly out of the window, to fly in, to fly past, and between. */
 const OUT = 0.9;
 const IN = 2.6;
+/** Seconds of a dash: the way out, the empty sky, the end of its trails. */
+const DASH = 1.3;
+const AWAY = 0.5;
+const VANISH = 1.6;
 const PAST = 16;
 const PAUSE = 2.5;
+/** Seconds of the way past when it is just outside of the window. */
+const NEAR = PAST * 0.1;
 /** Containers below this height are deep in the clouds. */
 const SUNK = -2.8;
 /** Places next to the path, so parachutes do not cover each other. */
@@ -179,8 +193,9 @@ const turned = ([x, y, z]: Point, { course, roll, pitch }: Body): Point => {
   ];
 };
 
-const rampOf = (plane: Body): Point => {
-  const [x, y, z] = turned(RAMP, plane);
+/** Where a point of the aeroplane is in the sky. */
+const pointOf = (plane: Body, point: Point): Point => {
+  const [x, y, z] = turned(point, plane);
   const [left, up, near] = plane.place;
   return [left + x, up + y, near + z];
 };
@@ -212,6 +227,7 @@ const falling = ({ id, cargo, label, number, from, berth, age }: Falling) => {
     cargo,
     label,
     open: clamp((age - 0.25) / 0.9) ** 0.7,
+    fade: 1,
     place: [
       from[0] -
         wind[0] * age -
@@ -225,6 +241,19 @@ const falling = ({ id, cargo, label, number, from, berth, age }: Falling) => {
     roll: 0.05 * Math.sin(age * 1.3 + number),
     pitch: swing,
   } satisfies Drop;
+};
+
+/** How far a point is from a line between two others, in the window. */
+const distance = (
+  [x, y]: readonly [number, number],
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) => {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const part = clamp(
+    ((x - from.x) * dx + (y - from.y) * dy) / Math.max(1e-6, dx * dx + dy * dy),
+  );
+  return Math.hypot(x - from.x - dx * part, y - from.y - dy * part);
 };
 
 /** Deep in the clouds, or outside of the window. */
@@ -252,7 +281,12 @@ export const createFlight = () => {
   let yard = 0;
   let bank = 0;
   let nose = 0;
-  let bend = 0;
+  let turning = 0;
+  let lifting = 0;
+  /** Seconds since the reader sent it away, or null. */
+  let dash: number | null = null;
+  let trails: Trail[] = [];
+  let seen: Body | null = null;
   let shown: Drop[] = [];
 
   const reach = (aspect: number) =>
@@ -281,13 +315,37 @@ export const createFlight = () => {
           entering * 1.1,
         -pose.depth - ahead * 2 + entering * pose.depth * 0.36,
       ],
-      course: COURSE - entering * 0.12 + nose * 0.14,
-      roll: BANK + bank + Math.sin(seconds * 0.47) * 0.035 - entering * 0.28,
-      pitch:
-        0.05 +
-        Math.sin(seconds * 0.38 + 1) * 0.012 +
-        ahead * 0.16 +
-        nose * 0.05,
+      course: COURSE - entering * 0.12,
+      roll: BANK + bank + Math.sin(seconds * 0.47) * 0.02 - entering * 0.28,
+      pitch: 0.05 + Math.sin(seconds * 0.38 + 1) * 0.012 + ahead * 0.16 + nose,
+    };
+  };
+
+  /** Sends the aeroplane forward, out of the window in `DASH` seconds. */
+  const rush = (plane: Body, age: number, aspect: number) => {
+    const part = clamp(age / DASH);
+    const body = {
+      ...plane,
+      course: mix(plane.course, -0.3, clamp(part * 2.5)),
+      roll: mix(plane.roll, 0.06, clamp(part * 2)),
+      pitch: plane.pitch + 0.07 * clamp(part * 2),
+    };
+    const [x, y, z] = turned([1, 0, 0], body);
+    const edge = (aspect / 2 + 0.05) / EYE.lens;
+    const way =
+      (edge * -plane.place[2] + PLANE_LENGTH * 0.7 - plane.place[0]) /
+      Math.max(0.15, x + z * edge);
+    // It gathers strength first, so the start is felt.
+    const back = 0.35 * Math.sin(Math.PI * clamp(part / 0.36));
+    const forward = way * part ** 3.2;
+    const [left, up, near] = plane.place;
+    const moved = forward - back;
+    return {
+      body: {
+        ...body,
+        place: [left + x * moved, up + y * moved, near + z * moved] as const,
+      },
+      forward,
     };
   };
 
@@ -359,7 +417,7 @@ export const createFlight = () => {
         ? 0.5 + berth.zone[1] / (moment.aspect + 1)
         : null;
       const plane = planeAt({ ...moment, seconds: 0 }, 0, 0, past);
-      const [x, y, z] = rampOf(plane);
+      const [x, y, z] = pointOf(plane, RAMP);
       // Past the window, older ones were dropped further to the left.
       const speed = berth.zone ? (2 * reach(moment.aspect)) / PAST : 0;
       const drops: Drop[] = [];
@@ -380,7 +438,16 @@ export const createFlight = () => {
       }
       cargo = load;
       shown = drops;
-      return { cargo: load, plane, bend: 0, drops, loose: lying(), torn: [] };
+      // In a still picture the aeroplane is no target.
+      seen = null;
+      return {
+        cargo: load,
+        plane,
+        drops,
+        loose: lying(),
+        torn: [],
+        trails: [],
+      };
     },
 
     /** One step of the flight. */
@@ -389,21 +456,24 @@ export const createFlight = () => {
       load: readonly string[],
       moment: Moment,
     ): FlightView => {
-      const { aspect, elapsed, steer, fresh } = moment;
+      const { aspect, altitude, elapsed, steer, fresh } = moment;
       const passing = berth.zone !== undefined;
       if (fresh || !cargo || passing !== (berthNow?.zone !== undefined)) {
         air = [];
         torn = [];
+        trails = [];
+        dash = null;
         cargo = load;
         pose = berth;
         // The first pass over the land starts almost at once.
-        flown = passing ? PAST * 0.12 : 0;
+        flown = passing ? NEAR : 0;
         leaving = false;
         dropped = 0;
         sinceDrop = 0;
       }
+      if (passing && berthNow?.every === 0) pose = berth;
       berthNow = berth;
-      if (load !== cargo && !leaving) {
+      if (load !== cargo && !leaving && dash === null) {
         leaving = true;
         flown = 0;
       }
@@ -417,6 +487,22 @@ export const createFlight = () => {
         pose = berth;
       }
       if (passing && flown > PAST + PAUSE) flown = 0;
+      // It never starts to cross the text that is on its way up.
+      if (passing && berth.every === 0 && (flown < NEAR || flown > PAST)) {
+        flown = NEAR;
+      }
+      if (dash !== null) {
+        dash += elapsed;
+        if (dash > DASH + AWAY) {
+          // Back from the left, with the cargo that belongs here by now.
+          dash = null;
+          flown = passing ? NEAR : 0;
+          sinceDrop = 0;
+          if (load !== cargo) dropped = 0;
+          cargo = load;
+          pose = berth;
+        }
+      }
       const ease = 1 - Math.exp(-elapsed / 1.1);
       pose = {
         side: mix(pose.side, berth.side, ease),
@@ -424,26 +510,40 @@ export const createFlight = () => {
         depth: mix(pose.depth, berth.depth, ease),
       };
 
-      // The wings follow the reader. Their ends give way while they move.
-      const wanted = -0.36 * steer[1] - 0.14 * steer[0];
-      const step = 1 - Math.exp(-elapsed / 0.32);
-      const before = bank;
-      bank = mix(bank, wanted, step);
-      nose = mix(nose, steer[0], step);
-      const force = elapsed > 0 ? (bank - before) / elapsed : 0;
-      bend = mix(
-        bend,
-        clamp(force * 0.55, -0.6, 0.6),
-        1 - Math.exp(-elapsed / 0.12),
-      );
+      // The reader steers the whole aeroplane, which is stiff: to the sides it
+      // leans on a wing, up and down it lifts the nose. Smoothed twice, so it
+      // starts and stops as softly as something heavy.
+      const step = 1 - Math.exp(-elapsed / 0.2);
+      turning = mix(turning, 0.3 * steer[0], step);
+      lifting = mix(lifting, 0.13 * steer[1], step);
+      bank = mix(bank, turning, step);
+      nose = mix(nose, lifting, step);
 
       const ahead = leaving ? clamp(flown / OUT) ** 2 : 0;
       const entering = leaving || passing ? 0 : (1 - clamp(flown / IN)) ** 3;
       const past = passing ? clamp(flown / PAST) : null;
-      const plane = planeAt(moment, ahead, entering, past);
+      let plane = planeAt(moment, ahead, entering, past);
+      trails = trails.filter((trail) => {
+        trail.fade -= (elapsed / VANISH) * 0.8;
+        return trail.fade > 0;
+      });
+      let hurry: Trail | null = null;
+      if (dash !== null) {
+        const { body, forward } = rush(plane, dash, aspect);
+        plane = body;
+        hurry = {
+          ...body,
+          stretch: Math.max(0.01, forward),
+          fade: 0.8 * clamp(dash / DASH / 0.4),
+        };
+        // Once it is out of sight only the trails stay, and melt away.
+        if (dash >= DASH && dash - elapsed < DASH) trails.push(hurry);
+        if (dash >= DASH) hurry = null;
+      }
+      seen = leaving || dash !== null ? null : plane;
 
       sinceDrop += elapsed;
-      const from = rampOf(plane);
+      const from = pointOf(plane, RAMP);
       const at = toWindow(from, moment.altitude, [0, 0]);
       const ready = berth.zone
         ? at.x > Math.max(berth.zone[0], -aspect / 2 + 0.08) &&
@@ -456,7 +556,7 @@ export const createFlight = () => {
           : dropped === 0
             ? IN * 0.6
             : berth.every * 0.6;
-      if (ready && berth.every > 0 && sinceDrop > wait) {
+      if (ready && dash === null && berth.every > 0 && sinceDrop > wait) {
         ids += 1;
         air.push({
           id: ids,
@@ -481,6 +581,12 @@ export const createFlight = () => {
           rest(drop, x, z, drop.course, false);
           torn.push({ ...drop, part: 0.25 });
           return false;
+        }
+        // While the page goes down they rise. They never cover the text there.
+        if (!passing && altitude < CLOUDS) {
+          const rise = toWindow(drop.place, altitude, [0, 0]).y - berth.up;
+          drop.fade = 1 - clamp((rise - 0.05) / 0.09);
+          if (drop.fade === 0) return false;
         }
         shown.push(drop);
         return true;
@@ -527,17 +633,17 @@ export const createFlight = () => {
       return {
         cargo,
         plane,
-        bend,
         drops: shown,
         loose: [
           ...lying(),
           ...plunging.map((item) => ({ ...item, shadow: false, fade: 1 })),
         ],
         torn,
+        trails: hurry ? [...trails, hurry] : trails,
       };
     },
 
-    /** The container under a point of the window, or null. */
+    /** The container or the aeroplane under a point of the window, or null. */
     find: (
       x: number,
       y: number,
@@ -545,7 +651,7 @@ export const createFlight = () => {
       look: readonly [number, number],
       /** Least size of a target, so a finger can hit it. */
       least: number,
-    ): number | null => {
+    ): number | "plane" | null => {
       let best: number | null = null;
       let nearest = -Infinity;
       for (const { id, place } of shown) {
@@ -560,7 +666,22 @@ export const createFlight = () => {
           nearest = place[2];
         }
       }
-      return best;
+      if (best !== null || !seen) return best;
+      const plane = seen;
+      const near = OUTLINE.some(([from, to, half]) => {
+        const start = toWindow(pointOf(plane, from), moment.altitude, look);
+        const end = toWindow(pointOf(plane, to), moment.altitude, look);
+        const reach = Math.max(least * 0.7, half * start.scale);
+        return distance([x, y], start, end) < reach;
+      });
+      return near ? "plane" : null;
+    },
+
+    /** The aeroplane speeds up, leaves the window and comes back. */
+    dash: () => {
+      if (!seen) return;
+      dash = 0;
+      seen = null;
     },
 
     /** Tears the parachute of one container, which then falls to the land. */

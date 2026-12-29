@@ -38,6 +38,25 @@ export const DROP_HEIGHT = CANOPY.top;
 /** Where the containers leave the aeroplane, in its own space. */
 export const RAMP: Point = [-2.1, -0.62, 0];
 export const PLANE_LENGTH = 6.3;
+/** Parts of a wing with an engine under them. */
+const ENGINES = [0.32, 0.62];
+
+/** The front edge and the width of a wing, from its root at 0 to its end. */
+const wingAt = (part: number, side: number) => ({
+  front: [
+    1.05 - 1.85 * part,
+    0.5 - 0.1 * part,
+    side * (0.05 + 3.35 * part),
+  ] as Point,
+  chord: 1.5 - 0.98 * part,
+});
+/** Lines through the body, the wings and the fin, with their half width. */
+export const OUTLINE: readonly (readonly [Point, Point, number])[] = [
+  [[2.6, 0, 0], [-2.9, 0.15, 0], 0.55],
+  [wingAt(0, 1).front, wingAt(1, 1).front, 0.4],
+  [wingAt(0, -1).front, wingAt(1, -1).front, 0.4],
+  [[-2.2, 0.3, 0], [-3, 1.33, 0], 0.35],
+];
 
 /** Corner of a name in the texture, in shares of its size. */
 export const labelAt = (index: number): Pair => [
@@ -90,8 +109,8 @@ interface Vertex {
   cloth?: number;
   /** 1 shines after dark. For cloth it is the number of its stripe. */
   lamp?: number;
-  /** How far this part of a wing goes up when the aeroplane turns. */
-  flap?: number;
+  /** How far back this part of a trail is, 0 to 1. */
+  back?: number;
 }
 
 const createMesh = () => {
@@ -99,8 +118,8 @@ const createMesh = () => {
 
   const vertex = (place: Point, normal: Point, look: Vertex) => {
     const { uv = FLAT, tint = WHITE } = look;
-    const { label = 0, cloth = 0, lamp = 0, flap = 0 } = look;
-    out.push(...place, ...normal, ...uv, ...tint, label, cloth, lamp, flap);
+    const { label = 0, cloth = 0, lamp = 0, back = 0 } = look;
+    out.push(...place, ...normal, ...uv, ...tint, label, cloth, lamp, back);
   };
 
   /** A smooth skin over rings of points. `look` paints one tile of it. */
@@ -108,7 +127,7 @@ const createMesh = () => {
     rings: readonly (readonly Point[])[],
     look: (ring: number, step: number) => Vertex = () => ({}),
     uv?: (ring: number, step: number) => Pair,
-    flap?: (ring: number, step: number) => number,
+    back?: (ring: number) => number,
   ) => {
     const last = rings.length - 1;
     const normals = rings.map((ring, at) => {
@@ -147,7 +166,7 @@ const createMesh = () => {
           vertex(rings[ring + r][step + s], normals[ring + r][step + s], {
             ...paint,
             uv: uv?.(ring + r, step + s) ?? paint.uv,
-            flap: flap?.(ring + r, step + s) ?? paint.flap,
+            back: back?.(ring + r),
           });
         }
       }
@@ -306,14 +325,7 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
 
   for (const side of [1, -1]) {
     // Wing.
-    const wing = (part: number) => ({
-      front: [
-        1.05 - 1.85 * part,
-        0.5 - 0.1 * part,
-        side * (0.05 + 3.35 * part),
-      ] as Point,
-      chord: 1.5 - 0.98 * part,
-    });
+    const wing = (part: number) => wingAt(part, side);
     const stations = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.97, 1];
     loft(
       stations.map((part) => {
@@ -323,14 +335,6 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
       (ring, step) => ({
         tint: ring >= 6 ? NAVY : step > 5 && step < 12 ? WHITE : PEARL,
       }),
-      undefined,
-      // The end bends, and the flap behind it turns the other way.
-      (ring, step) => {
-        const part = stations[ring];
-        const behind = step < 3 || step > 15;
-        const flap = behind && ring > 3 && ring < 7 ? 0.3 : 0;
-        return side * (part ** 2 - flap);
-      },
     );
     // Small fin at its end.
     const tip = wing(1);
@@ -347,11 +351,11 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
           true,
         ),
       ),
-      () => ({ tint: ORANGE, flap: side }),
+      () => ({ tint: ORANGE }),
     );
 
     // Two engines under it.
-    for (const part of [0.32, 0.62]) {
+    for (const part of ENGINES) {
       const { front } = wing(part);
       const [x, y, z] = [front[0] + 0.02, front[1] - 0.3, front[2]];
       const profile = [
@@ -378,7 +382,6 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
           }),
         ),
         (ring) => ({
-          flap: side * part ** 2,
           tint: ring < 2 ? DARK : ring === 2 ? PEARL : ring < 6 ? NAVY : STEEL,
         }),
       );
@@ -391,10 +394,7 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
         [x - 0.45 - back, y + up, z - 0.03],
         [x + 0.2 - back, y + up, z - 0.03],
       ];
-      block(strut(0.16, 0), strut(0.34, 0.12), {
-        tint: PEARL,
-        flap: side * part ** 2,
-      });
+      block(strut(0.16, 0), strut(0.34, 0.12), { tint: PEARL });
     }
 
     // Wheels are folded into this part.
@@ -455,6 +455,34 @@ export const buildPlane = (): Float32Array<ArrayBuffer> => {
       { uv: inCell(MARK_CELL, 0.02, 0.02) },
     ],
   );
+  return new Float32Array(out);
+};
+
+/** Four trails of the engines, one step long. The shader makes them longer. */
+export const buildTrails = (): Float32Array<ArrayBuffer> => {
+  const { out, loft } = createMesh();
+  const rings = 14;
+  for (const side of [1, -1]) {
+    for (const part of ENGINES) {
+      const { front } = wingAt(part, side);
+      loft(
+        range(rings + 1).map((ring) => {
+          const radius = 0.1 + 0.34 * (ring / rings) ** 0.7;
+          return range(13).map((step): Point => {
+            const angle = (step / 12) * Math.PI * 2;
+            return [
+              front[0] - 0.6,
+              front[1] - 0.3 + radius * Math.cos(angle),
+              front[2] + radius * Math.sin(angle),
+            ];
+          });
+        }),
+        () => ({}),
+        undefined,
+        (ring) => ring / rings,
+      );
+    }
+  }
   return new Float32Array(out);
 };
 

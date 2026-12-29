@@ -396,11 +396,39 @@ describe("Portfolio app", () => {
       expect(lying[0].place[1]).toBeCloseTo(HEIGHT.ground + BOX.height / 2);
     });
 
-    it("turns its wings after the reader", () => {
-      const roll = (steer: [number, number]) =>
-        fly(createFlight(), first, 5, { steer }).view.plane.roll;
-      expect(roll([0, 1])).toBeLessThan(roll([0, 0]) - 0.2);
-      expect(roll([0, -1])).toBeGreaterThan(roll([0, 0]) + 0.2);
+    it("leans to the sides and lifts its nose after the reader", () => {
+      const turned = (steer: [number, number]) =>
+        fly(createFlight(), first, 5, { steer }).view.plane;
+      const level = turned([0, 0]);
+      expect(turned([1, 0]).roll).toBeGreaterThan(level.roll + 0.2);
+      expect(turned([-1, 0]).roll).toBeLessThan(level.roll - 0.2);
+      expect(turned([0, 1]).pitch).toBeGreaterThan(level.pitch + 0.1);
+      expect(turned([0, -1]).pitch).toBeLessThan(level.pitch - 0.1);
+    });
+
+    it("speeds out of the window after a click and comes back", () => {
+      const flight = createFlight();
+      const empty = { ...berth, every: 0 };
+      const { plane } = fly(flight, first, 6, {}, empty).view;
+      const { x, y } = toWindow(plane.place, still.altitude, [0, 0]);
+      expect(flight.find(x, y, still, [0, 0], 0.02)).toBe("plane");
+      expect(flight.find(x, y + 0.4, still, [0, 0], 0.02)).toBeNull();
+
+      const across = (seconds: number) => {
+        const { view } = fly(flight, first, seconds, {}, empty);
+        const { x: side } = toWindow(view.plane.place, still.altitude, [0, 0]);
+        return { ...view, side };
+      };
+      flight.dash();
+      const out = across(1.2);
+      expect(out.side).toBeGreaterThan(still.aspect / 2);
+      expect(out.trails).toHaveLength(1);
+
+      const back = across(0.8);
+      expect(back.side).toBeLessThan(-0.3);
+      const home = across(6);
+      expect(home.side).toBeCloseTo(x, 1);
+      expect(home.trails).toHaveLength(0);
     });
 
     it("lands the cargo at the end of the page", () => {

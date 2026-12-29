@@ -73,7 +73,14 @@ vec3 heaven(vec3 ray, vec3 light) {
   vec3 colour = mix(horizon, middle, smoothstep(0.0, 0.2, h));
   colour = mix(colour, zenith, smoothstep(0.12, 0.6, h));
   float facing = max(dot(ray, light), 0.0);
-  colour += sunColour * (glow * pow(facing, 18.0) + 0.8 * pow(facing, disc));
+  // The moon has an edge and spots, the sun is only light.
+  float moon = smoothstep(0.5, 0.7, stars);
+  colour += sunColour * (glow * pow(facing, 18.0) + (0.8 - 0.55 * moon) * pow(facing, disc));
+  if (moon > 0.0) {
+    vec2 off = ray.xy / max(0.01, -ray.z) + sun.xy / sun.z;
+    float spots = noise(vec3(off * 100.0, 3.0));
+    colour = mix(colour, vec3(0.88, 0.93, 1.0) * (0.72 + 0.32 * spots), moon * (1.0 - smoothstep(0.022, 0.025, length(off))));
+  }
   if (stars > 0.0) {
     vec2 field = ray.xy / (0.4 - ray.z) * 190.0;
     vec2 cell = floor(field);
@@ -222,10 +229,10 @@ attribute vec4 extra;
 attribute vec2 cell;
 uniform vec3 spot, turns;
 uniform vec2 look, canvas, label;
-uniform float altitude, tilt, lens, open, burst, bend, shadow;
+uniform float altitude, tilt, lens, open, burst, stretch, shadow;
 varying vec3 facing, paint, seen;
 varying vec2 at;
-varying float cloth, lamp;
+varying float cloth, lamp, back;
 
 vec3 turn(vec3 v) {
   vec3 c = cos(turns), s = sin(turns);
@@ -238,8 +245,8 @@ void main() {
   // A closed parachute is a thin bundle just above the container.
   vec3 folded = vec3(place.x * 0.08, 0.32 + (place.y - 0.32) * 0.45, place.z * 0.08);
   vec3 p = mix(place, mix(folded, place, open), extra.y);
-  // Wings give way, and the pieces of a torn parachute fly apart.
-  p.y += extra.w * bend;
+  // A trail grows behind the engines. Pieces of a torn parachute fly apart.
+  p.x -= extra.w * stretch;
   float piece = (extra.z + 0.5) * 0.5236;
   p += burst * extra.y * vec3(cos(piece) * 1.5, 0.75 - 0.9 * burst, sin(piece) * 1.5);
   p.y += burst * (1.0 - extra.y) * 0.8;
@@ -253,6 +260,7 @@ void main() {
   at = cell + label * extra.x;
   cloth = extra.y;
   lamp = extra.z * (1.0 - extra.y);
+  back = extra.w;
 }`;
 
 export const bodyFragmentShader = `
@@ -260,11 +268,11 @@ precision highp float;
 uniform sampler2D atlas, veil;
 uniform vec2 canvas;
 uniform vec3 sun, sunColour, horizon, middle, body, haze;
-uniform float stars, altitude, fade, shadow;
+uniform float stars, altitude, fade, shadow, stretch;
 uniform vec2 deep;
 varying vec3 facing, paint, seen;
 varying vec2 at;
-varying float cloth, lamp;
+varying float cloth, lamp, back;
 
 void main() {
   vec3 skin = texture2D(atlas, at).rgb * paint;
@@ -289,6 +297,11 @@ void main() {
   // Deep in the clouds nothing is seen any more.
   float left = smoothstep(deep.x, deep.y, seen.y + altitude) * fade;
   colour *= 1.0 - shadow;
+  // A trail is as soft as a cloud, and it is thinner further back.
+  if (stretch > 0.0) {
+    float thick = abs(dot(normalize(facing), normalize(seen)));
+    left *= thick * thick * smoothstep(0.0, 0.03, back) * (1.0 - back);
+  }
   vec4 clouds = texture2D(veil, gl_FragCoord.xy / canvas);
   gl_FragColor = vec4(clouds.rgb + colour * (1.0 - clouds.a), 1.0) * left;
 }`;

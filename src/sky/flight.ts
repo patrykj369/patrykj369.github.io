@@ -488,9 +488,8 @@ export const createFlight = () => {
       }
       if (passing && flown > PAST + PAUSE) flown = 0;
       // It never starts to cross the text that is on its way up.
-      if (passing && berth.every === 0 && (flown < NEAR || flown > PAST)) {
-        flown = NEAR;
-      }
+      const outside = flown <= NEAR + elapsed || flown > PAST;
+      if (passing && berth.every === 0 && outside) flown = NEAR;
       if (dash !== null) {
         dash += elapsed;
         if (dash > DASH + AWAY) {

@@ -431,6 +431,19 @@ describe("Portfolio app", () => {
       expect(home.trails).toHaveLength(0);
     });
 
+    it("waits outside of the window until the contact is in its place", () => {
+      const flight = createFlight();
+      const over = { altitude: HEIGHT.end };
+      const waiting = { ...berth, every: 0, zone: [-0.3, 0.3] as const };
+      const nose = (from: Berth, seconds: number) => {
+        const { place } = fly(flight, first, seconds, over, from).view.plane;
+        return toWindow([place[0] + 3, place[1], place[2]], HEIGHT.end, [0, 0])
+          .x;
+      };
+      expect(nose(waiting, 20)).toBeLessThan(-still.aspect / 2);
+      expect(nose({ ...waiting, every: 1 }, 5)).toBeGreaterThan(-0.4);
+    });
+
     it("lands the cargo at the end of the page", () => {
       const { view } = fly(
         createFlight(),

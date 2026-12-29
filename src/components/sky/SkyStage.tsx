@@ -15,6 +15,8 @@ import { createSky } from "../../sky/sky";
 
 /** Pixels per frame, and the least that still looks like clouds. */
 const BUDGET = { wide: 620_000, narrow: 260_000, least: 100_000 };
+/** The same over the land. Without clouds a pixel is cheap, so it is sharp. */
+const LAND = { wide: 3_700_000, narrow: 1_500_000 };
 /** Pixels of the canvas with the aeroplane, sharp over the soft clouds. */
 const CANVAS = 1_500_000;
 /** Share of the pixels drawn while the page scrolls, so scrolling stays smooth. */
@@ -247,7 +249,8 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     if (!canvas) return;
     const root = document.documentElement;
     const sky = createSky(canvas);
-    const start = window.innerWidth < 760 ? BUDGET.narrow : BUDGET.wide;
+    const size = window.innerWidth < 760 ? "narrow" : "wide";
+    const start = BUDGET[size];
     let budget = start;
     let working = sky !== null;
     let state = readScroll(theme, still);
@@ -274,8 +277,11 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     // Behind the mist and in motion nobody sees detail, so it is not drawn.
     const pixels = (now: number) => {
       if (veiled()) return Math.min(budget, BUDGET.least);
-      if (still || now - scrolledAt > SETTLE) return budget;
-      return Math.max(Math.min(budget, BUDGET.least), budget * MOVING);
+      // From here down the window is below all the clouds.
+      const low = altitude < HEIGHT.end + 1;
+      const most = low ? (LAND[size] * budget) / start : budget;
+      if (still || now - scrolledAt > SETTLE) return most;
+      return Math.max(Math.min(budget, BUDGET.least), most * MOVING);
     };
 
     const formOf = (width: number, height: number) =>
@@ -304,6 +310,7 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
         steer: [target[0] + gust * 0.25, target[1] - gust * 0.8],
         // After a while behind the mist it flies in again.
         fresh: elapsed > 1500,
+        strip: strips[form],
       };
       return still
         ? flight.still(berth, cargo, moment)
@@ -517,6 +524,7 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
           ...{ altitude, look, seconds: 0, elapsed: 0, steer: [0, 0] },
           aspect: window.innerWidth / window.innerHeight,
           fresh: false,
+          strip: strips.wide,
         },
         still,
       );

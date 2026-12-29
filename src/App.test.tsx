@@ -23,9 +23,13 @@ import {
 } from "./sky/flight";
 import {
   BOX,
+  buildAirport,
+  buildBoxShadow,
   buildContainer,
   buildParachute,
   buildPlane,
+  buildPlaneShadow,
+  buildScrap,
   STRIDE,
 } from "./sky/plane";
 
@@ -322,8 +326,13 @@ describe("Portfolio app", () => {
     );
   });
 
-  it("builds the aeroplane and its cargo from whole triangles", () => {
-    for (const vertices of [buildPlane(), buildContainer(), buildParachute()]) {
+  it("builds the aeroplane, its cargo and the airport from whole triangles", () => {
+    for (const vertices of [
+      ...[buildPlane(), buildPlane(true), buildScrap(), buildPlaneShadow()],
+      ...[buildContainer(), buildBoxShadow(), buildParachute()],
+      buildAirport(),
+    ]) {
+      expect(vertices.length).toBeGreaterThan(0);
       expect(vertices.length % (STRIDE * 3)).toBe(0);
       expect(vertices.every(Number.isFinite)).toBe(true);
     }
@@ -346,6 +355,12 @@ describe("Portfolio app", () => {
       look: [0, 0],
       steer: [0, 0],
       fresh: false,
+      strip: [13.5, -9],
+    };
+    /** The aeroplane of a view that has to have one. */
+    const planeOf = ({ plane }: FlightView) => {
+      if (!plane) throw new Error("There is no aeroplane");
+      return plane;
     };
     const [first, second] = [cargoOf(null), cargoOf("network")];
     const fly = (
@@ -454,7 +469,7 @@ describe("Portfolio app", () => {
 
     it("leans to the sides and lifts its nose after the reader", () => {
       const turned = (steer: [number, number]) =>
-        fly(createFlight(), first, 5, { steer }).view.plane;
+        planeOf(fly(createFlight(), first, 5, { steer }).view);
       const level = turned([0, 0]);
       expect(turned([1, 0]).roll).toBeGreaterThan(level.roll + 0.2);
       expect(turned([-1, 0]).roll).toBeLessThan(level.roll - 0.2);
@@ -465,14 +480,15 @@ describe("Portfolio app", () => {
     it("speeds out of the window after a click and comes back", () => {
       const flight = createFlight();
       const empty = { ...berth, every: 0 };
-      const { plane } = fly(flight, first, 6, {}, empty).view;
+      const plane = planeOf(fly(flight, first, 6, {}, empty).view);
       const { x, y } = toWindow(plane.place, still.altitude, [0, 0]);
       expect(flight.find(x, y, still, [0, 0], 0.02)).toBe("plane");
       expect(flight.find(x, y + 0.4, still, [0, 0], 0.02)).toBeNull();
 
       const across = (seconds: number) => {
         const { view } = fly(flight, first, seconds, {}, empty);
-        const { x: side } = toWindow(view.plane.place, still.altitude, [0, 0]);
+        const { place } = planeOf(view);
+        const { x: side } = toWindow(place, still.altitude, [0, 0]);
         return { ...view, side };
       };
       flight.dash();
@@ -492,12 +508,92 @@ describe("Portfolio app", () => {
       const over = { altitude: HEIGHT.end };
       const waiting = { ...berth, every: 0, zone: [-0.3, 0.3] as const };
       const nose = (from: Berth, seconds: number) => {
-        const { place } = fly(flight, first, seconds, over, from).view.plane;
+        const { place } = planeOf(fly(flight, first, seconds, over, from).view);
         return toWindow([place[0] + 3, place[1], place[2]], HEIGHT.end, [0, 0])
           .x;
       };
       expect(nose(waiting, 20)).toBeLessThan(-still.aspect / 2);
       expect(nose({ ...waiting, every: 1 }, 5)).toBeGreaterThan(-0.4);
+    });
+
+    describe("with a tower on its way", () => {
+      const land = { altitude: HEIGHT.end };
+      const moment = { ...still, ...land };
+      const past: Berth = {
+        // It flies past, and has nothing to drop for a long time.
+        ...{ side: 0, up: -0.04, depth: 17, every: 999, spread: 0 },
+        ...{ wind: [0, 0.62, 0.02], zone: [0.2, 0.62] },
+      };
+      const quiet: Berth = { ...berth, every: 0 };
+      const levels = (view: FlightView) =>
+        view.loose
+          .filter(({ shadow }) => !shadow)
+          .map(({ place }) =>
+            Math.round((place[1] - HEIGHT.ground) / BOX.height + 0.5),
+          );
+
+      /** Puts containers on each other the way a reader does. */
+      const build = (flight: Flight, count: number) => {
+        const cut = new Set<number>();
+        for (let step = 0; cut.size < count && step < 60; step += 1) {
+          for (const { id } of fly(flight, first, 1).view.drops) {
+            if (cut.size < count) flight.cut(id, still.aspect, false);
+            if (cut.size < count) cut.add(id);
+          }
+        }
+        fly(flight, first, 8);
+        for (let level = 0; level < count; level += 1) {
+          const { loose } = fly(flight, first, 0.2, land, quiet).view;
+          const next = loose.find(({ place, shadow }) => {
+            const { x } = toWindow(place, HEIGHT.end, [0, 0]);
+            return !shadow && Math.abs(x + 0.1) > 0.05;
+          });
+          if (!next) break;
+          const { x, y } = toWindow(next.place, HEIGHT.end, [0, 0]);
+          flight.take(x, y, moment, 0.01, { rise: 0, floor: -0.42 });
+          flight.move(-0.1, level === 0 ? -0.3 : 0.4);
+          fly(flight, first, 0.8, land, quiet);
+          flight.release(moment, false);
+          fly(flight, first, 2, land, quiet);
+        }
+        return fly(flight, first, 0.1, land, quiet).view;
+      };
+
+      it("knocks it over, comes down on the runway and burns", () => {
+        const flight = createFlight();
+        expect(Math.max(...levels(build(flight, 7)))).toBe(7);
+
+        let view = fly(flight, first, 0.1, land, past).view;
+        for (let step = 0; !view.wreck && step < 300; step += 1) {
+          view = fly(flight, first, 0.1, land, past).view;
+        }
+        expect(view.plane).toBeNull();
+        expect(view.scrap).not.toBeNull();
+
+        view = fly(flight, first, 9, land, past).view;
+        expect(levels(view)).toHaveLength(7);
+        expect(Math.max(...levels(view))).toBeLessThan(4);
+        const [side, height] = view.wreck?.place ?? [];
+        expect(height).toBeCloseTo(HEIGHT.ground + 0.62, 1);
+        expect(Math.abs(side ?? Infinity)).toBeLessThan(still.strip[0]);
+        // The next aeroplane does not wait until the wreck is gone.
+        expect(planeOf(view)).toBeTruthy();
+        expect(fly(flight, first, 30, land, past).view.wreck).toBeNull();
+      });
+
+      it("flies over a lower one", () => {
+        const flight = createFlight();
+        expect(Math.max(...levels(build(flight, 4)))).toBe(4);
+        const { view } = fly(flight, first, 18, land, past);
+        expect(view.wreck).toBeNull();
+        expect(Math.max(...levels(view))).toBe(4);
+      });
+    });
+
+    it("draws lines in the air behind its wings, but not in a still picture", () => {
+      const flight = createFlight();
+      expect(fly(flight, first, 4).view.soft.length).toBeGreaterThan(0);
+      expect(flight.still(berth, first, still).soft).toHaveLength(0);
     });
 
     it("lands the cargo at the end of the page", () => {

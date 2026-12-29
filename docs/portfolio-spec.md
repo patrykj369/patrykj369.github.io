@@ -150,7 +150,7 @@ Docelowa struktura:
 │   ├── manifest.webmanifest
 │   ├── robots.txt
 │   ├── sitemap.xml
-│   ├── og-cover.png
+│   ├── og-cover.jpg
 │   ├── images/
 │   │   ├── profile.webp
 │   │   ├── profile-fallback.svg
@@ -2403,16 +2403,15 @@ Dodaj:
 - `og:url=https://patrykjablonski.cloud/`,
 - `og:title`,
 - `og:description`,
-- `og:image=https://patrykjablonski.cloud/og-cover.png`,
+- `og:image=https://patrykjablonski.cloud/og-cover.jpg`,
 - `twitter:card=summary_large_image`.
 
-`og-cover.png`:
+`og-cover.jpg`:
 
-- 1200 × 630 px,
-- ciemne tło,
-- imię i nazwisko,
-- `DevOps, Cloud & Systems Engineer`,
-- delikatna topologia Azure,
+- 2400 × 1260 px, najwyżej 300 kB,
+- niebo z początku strony, samolot i kontenery na spadochronach,
+- imię i nazwisko oraz stanowisko, jak na początku strony,
+- napisy i samolot w środkowych 780 z 1200 px szerokości, bo Teams obcina boki,
 - bez telefonu i e-maila.
 
 ### 21.4. JSON-LD

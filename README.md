@@ -129,7 +129,7 @@ Language resolution order:
 1. Add project object in `src/data/projects.ts`.
 2. Pick its light for both themes with `hours`. Every project has its own, so a new light needs a palette in `src/sky/palettes.ts` and a picture in `public/images/sky`. Then describe its parts in `src/data/topologies.ts`. The parts list is generated from it.
 3. Add translation keys in `src/i18n/locales/pl.json` and `src/i18n/locales/en.json`.
-4. Add local images in `public/projects/<project-id>/`.
+4. Add local images in `public/projects/<project-id>/`. An image with `captionKey` shows its name in the gallery and its description in the preview.
 5. Run `npm run check` and `npm run build`.
 
 ## Profile Photo

@@ -117,7 +117,13 @@ export const ProjectImageModal = ({
       </div>
 
       <p className="viewer__caption">
-        {t(image.altKey)}
+        {image.captionKey ? (
+          <>
+            <strong>{t(image.altKey)}</strong> {t(image.captionKey)}
+          </>
+        ) : (
+          t(image.altKey)
+        )}
         {narrow ? <small>{t("accessibility.zoomImage")}</small> : null}
       </p>
     </div>,

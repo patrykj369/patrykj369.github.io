@@ -222,7 +222,19 @@
       "homeLabRackFront": "Plan szafy RACK HomeLab, widok od przodu",
       "homeLabRackRear": "Plan szafy RACK HomeLab, widok od tyłu",
       "portfolioPipeline": "Schemat procesu CI/CD tej strony",
-      "portfolioRun": "Wdrożenie tej strony w GitHub Actions"
+      "portfolioRun": "Wdrożenie tej strony w GitHub Actions",
+      "aftoryVulnerability": "Podatność u klientów",
+      "aftoryCampaign": "Kampania naprawcza",
+      "aftoryPlanner": "Planer luk",
+      "aftoryDrill": "Próba alarmowa",
+      "aftoryScan": "Odpowiedź na skan klienta"
+    },
+    "captions": {
+      "aftoryVulnerability": "Które instalacje są podatne, które naprawione i gdzie podatna biblioteka naprawdę działa.",
+      "aftoryCampaign": "Stan każdej instalacji i następny krok, a kampanii nie da się zamknąć, dopóki czegoś brakuje.",
+      "aftoryPlanner": "Podajesz, ile czasu ma zespół, a Aftory wybiera sprawdzenia, które wyjaśnią najwięcej.",
+      "aftoryDrill": "Których klientów dotknęłaby podatność w wybranym składniku, tutaj w Log4j.",
+      "aftoryScan": "Gotowe odpowiedzi na listę podatności przysłaną przez klienta. To jedna z najnowszych funkcji."
     },
     "pointLabels": {
       "goal": "Cel",

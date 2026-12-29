@@ -1,33 +1,13 @@
 import type { Palette } from "./palettes";
+import { EYE, type Body, type FlightView } from "./flight";
+import { buildDrop, buildPlane, labelAt, paintCargo, STRIDE } from "./plane";
 import {
+  bodyFragmentShader,
+  bodyVertexShader,
   fragmentShader,
-  shipFragmentShader,
-  shipVertexShader,
   spreadShader,
   vertexShader,
 } from "./shader";
-import {
-  buildShip,
-  paintShip,
-  shipHeight,
-  shipLength,
-  STRIDE,
-  type ShipShape,
-} from "./ship";
-
-export interface ShipView {
-  /** Where the ship is, in the space of the clouds. */
-  place: readonly [number, number, number];
-  /** Angle between the course and the right side of the window. */
-  course: number;
-  roll: number;
-  pitch: number;
-  /** Seconds since the loading started, and the height of cargo that leaves. */
-  loaded: number;
-  lift: number;
-  cargo: readonly string[];
-  shape: ShipShape;
-}
 
 export interface SkyView {
   palette: Palette;
@@ -37,8 +17,8 @@ export interface SkyView {
   drift: readonly [number, number];
   altitude: number;
   look: readonly [number, number];
-  /** Null when mist hides the ship, then the canvas stays small. */
-  ship: ShipView | null;
+  /** Null when mist hides the aeroplane, then the canvas stays small. */
+  flight: FlightView | null;
 }
 
 type Size = readonly [number, number];
@@ -66,14 +46,14 @@ const grainPixels = () => {
 };
 
 export interface Sky {
-  /** Draws one frame: the clouds in one size, the canvas and ship in another. */
+  /** Draws one frame: the clouds in one size, the canvas in another. */
   draw: (view: SkyView, clouds: Size, canvas: Size) => void;
   /** Paints the names of a cargo before it is needed. */
-  prepare: (shape: ShipShape, cargo: readonly string[]) => void;
+  prepare: (cargo: readonly string[]) => void;
 }
 
-/** Name on the hull. */
-const SHIP_NAME = "patrykjablonski.cloud";
+/** Name on the aeroplane. */
+const NAME = "patrykjablonski.cloud";
 
 const createProgram = (
   gl: WebGLRenderingContext,
@@ -128,8 +108,8 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
 
   const air = createProgram(gl, vertexShader, fragmentShader);
   const spread = createProgram(gl, vertexShader, spreadShader);
-  const vessel = createProgram(gl, shipVertexShader, shipFragmentShader);
-  if (!air || !spread || !vessel) return null;
+  const solid = createProgram(gl, bodyVertexShader, bodyFragmentShader);
+  if (!air || !spread || !solid) return null;
 
   const window = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, window);
@@ -197,18 +177,17 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
   const bindVeil = createLayer(2);
 
   const anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
-  const atlases = new Map<string, WebGLTexture | null>();
-  const bindAtlas = (shape: ShipShape, cargo: readonly string[]) => {
-    const key = `${shape.bays} ${cargo.join()}`;
+  const atlases = new Map<readonly string[], WebGLTexture | null>();
+  const bindAtlas = (cargo: readonly string[]) => {
     gl.activeTexture(gl.TEXTURE3);
-    const known = atlases.get(key);
+    const known = atlases.get(cargo);
     if (known) {
       gl.bindTexture(gl.TEXTURE_2D, known);
       return;
     }
-    const picture = paintShip(shape, cargo, SHIP_NAME);
+    const picture = paintCargo(cargo, NAME);
     const texture = gl.createTexture();
-    atlases.set(key, texture);
+    atlases.set(cargo, texture);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     if (!picture) return;
     gl.texImage2D(
@@ -237,31 +216,45 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
     }
   };
 
-  const meshes = new Map<ShipShape, { buffer: WebGLBuffer; count: number }>();
-  const bindMesh = (shape: ShipShape) => {
-    let mesh = meshes.get(shape);
-    if (!mesh) {
-      const vertices = buildShip(shape);
-      mesh = { buffer: gl.createBuffer(), count: vertices.length / STRIDE };
-      meshes.set(shape, mesh);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+  const createShape = (vertices: Float32Array<ArrayBuffer>) => {
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    return { buffer, count: vertices.length / STRIDE };
+  };
+  const planeShape = createShape(buildPlane());
+  const dropShape = createShape(buildDrop());
+
+  const bindShape = ({ buffer }: { buffer: WebGLBuffer }) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     let offset = 0;
     for (const [name, size] of [
       ["place", 3],
       ["normal", 3],
       ["cell", 2],
       ["tint", 3],
-      ["extra", 2],
+      ["extra", 3],
     ] as const) {
-      const index = vessel.attribute(name);
+      const index = solid.attribute(name);
       gl.enableVertexAttribArray(index);
       gl.vertexAttribPointer(index, size, gl.FLOAT, false, STRIDE * 4, offset);
       offset += size * 4;
     }
-    return mesh.count;
+  };
+
+  const drawBody = (
+    { place, course, roll, pitch }: Body,
+    count: number,
+    label = 0,
+    open = 1,
+  ) => {
+    solid.set({
+      spot: place,
+      turns: [course, roll, pitch],
+      label: labelAt(label),
+      open,
+    });
+    gl.drawArrays(gl.TRIANGLES, 0, count);
   };
 
   const fillWindow = (corner: number) => {
@@ -274,16 +267,13 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
   return {
     prepare: bindAtlas,
     draw: (view, clouds, whole) => {
-      const { palette, time, drift, altitude, look, ship } = view;
-      const [width, height] = ship ? whole : clouds;
+      const { palette, time, drift, altitude, look, flight } = view;
+      const { tilt, lens } = EYE;
+      const [width, height] = flight ? whole : clouds;
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
-      const tilt = 0.13;
-      const heading = ship
-        ? ([Math.cos(ship.course), Math.sin(ship.course)] as const)
-        : ([1, 0] as const);
 
       gl.disable(gl.DEPTH_TEST);
       gl.useProgram(air.program);
@@ -296,41 +286,49 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
         drift,
         altitude,
         tilt,
-        heading,
-        ship: ship?.place ?? [0, 0, 0],
-        reach: ship ? shipLength(ship.shape) / 2 : 0,
         front: 0,
       });
-      if (ship) bindClouds(clouds[0], clouds[1]);
+      if (flight) bindClouds(clouds[0], clouds[1]);
       else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, clouds[0], clouds[1]);
       fillWindow(air.attribute("corner"));
-      if (!ship) return;
+      if (!flight) return;
 
-      // Clouds in front of the ship, only where the ship is.
-      const [x, y, z] = ship.place;
-      const distance = Math.max(1, -z);
-      const scale = (1.15 / distance) * clouds[1];
-      const half =
-        (shipLength(ship.shape) / 2 + 1) * (Math.abs(heading[0]) + 0.35);
-      const centre =
-        clouds[0] / 2 +
-        (x - look[0] * 0.6) * scale -
-        look[0] * 0.05 * clouds[1];
-      const water = clouds[1] * (0.5 - tilt) + (y - altitude) * scale;
+      // Clouds in front of the containers that are about to sink in them.
       bindVeil(clouds[0], clouds[1]);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(
-        Math.floor(centre - half * scale * 1.35),
-        Math.floor(water - 3 * scale),
-        Math.ceil(half * scale * 2.7),
-        Math.ceil((shipHeight(ship.shape) + 5) * scale),
-      );
-      air.set({ front: 1 });
-      fillWindow(air.attribute("corner"));
-      gl.disable(gl.SCISSOR_TEST);
+      const low = flight.drops.filter(({ place }) => place[1] < 0.9);
+      if (low.length > 0) {
+        const depths = low.map(({ place }) => -place[2]);
+        const edges = low.map(({ place: [x, , z] }) => {
+          const scale = (lens / Math.max(1, -z)) * clouds[1];
+          const centre =
+            clouds[0] / 2 +
+            (x - look[0] * 0.6) * scale -
+            look[0] * 0.05 * clouds[1];
+          return [centre - 1.3 * scale, centre + 1.3 * scale];
+        });
+        const from = Math.max(0, Math.min(...edges.map(([left]) => left)));
+        const to = Math.min(
+          clouds[0],
+          Math.max(...edges.map(([, right]) => right)),
+        );
+        if (to > from) {
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(
+            Math.floor(from),
+            0,
+            Math.ceil(to - from),
+            Math.ceil(clouds[1] * (0.52 - tilt)),
+          );
+          air.set({
+            front: depths.reduce((sum, depth) => sum + depth, 0) / low.length,
+          });
+          fillWindow(air.attribute("corner"));
+          gl.disable(gl.SCISSOR_TEST);
+        }
+      }
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
@@ -341,25 +339,24 @@ export const createSky = (canvas: HTMLCanvasElement): Sky | null => {
 
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(vessel.program);
-      bindAtlas(ship.shape, ship.cargo);
-      vessel.unit("veil", 2);
-      vessel.unit("atlas", 3);
-      vessel.set({
-        ...palette,
-        canvas: whole,
-        look,
-        altitude,
-        tilt,
-        heading,
-        ship: ship.place,
-        roll: ship.roll,
-        pitch: ship.pitch,
-        lift: ship.lift,
-        loaded: ship.loaded,
-        count: Math.min(ship.cargo.length, ship.shape.bays * ship.shape.tiers),
-      });
-      gl.drawArrays(gl.TRIANGLES, 0, bindMesh(ship.shape));
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(solid.program);
+      solid.unit("veil", 2);
+      solid.unit("atlas", 3);
+      solid.set({ ...palette, canvas: whole, look, altitude, tilt, lens });
+      bindAtlas(flight.cargo);
+      bindShape(planeShape);
+      drawBody(flight.plane, planeShape.count);
+      bindShape(dropShape);
+      // The far ones first, so a sinking one lets them through.
+      for (const drop of [...flight.drops].sort(
+        (a, b) => a.place[2] - b.place[2],
+      )) {
+        bindAtlas(drop.cargo);
+        drawBody(drop, dropShape.count, drop.label, drop.open);
+      }
+      gl.disable(gl.BLEND);
     },
   };
 };

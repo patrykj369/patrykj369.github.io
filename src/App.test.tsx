@@ -12,7 +12,8 @@ import { projects } from "./data/projects";
 import i18n, { resolveInitialLanguage } from "./i18n";
 import enTranslations from "./i18n/locales/en.json";
 import plTranslations from "./i18n/locales/pl.json";
-import { buildShip, STRIDE } from "./sky/ship";
+import { createFlight } from "./sky/flight";
+import { buildDrop, buildPlane, STRIDE } from "./sky/plane";
 
 const collectLeafPaths = (
   value: unknown,
@@ -291,7 +292,7 @@ describe("Portfolio app", () => {
     expect(i18n.t("academic.title", { lng: "en" })).not.toContain("\u00a0");
   });
 
-  it("loads the ship only with technologies named on the page", () => {
+  it("loads the aeroplane only with technologies named on the page", () => {
     const named = new Set([
       ...expertiseCategories.flatMap(({ technologies }) => technologies),
       ...projects.flatMap(({ technologies }) => technologies),
@@ -307,10 +308,48 @@ describe("Portfolio app", () => {
     );
   });
 
-  it("builds a ship with whole vertices", () => {
-    const vertices = buildShip({ bays: 3, tiers: 4 });
-    expect(vertices.length % (STRIDE * 3)).toBe(0);
-    expect(vertices.every(Number.isFinite)).toBe(true);
+  it("builds the aeroplane and its cargo from whole triangles", () => {
+    for (const vertices of [buildPlane(), buildDrop()]) {
+      expect(vertices.length % (STRIDE * 3)).toBe(0);
+      expect(vertices.every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it("drops the whole cargo in turn and changes it for a new project", () => {
+    const berth = {
+      side: 0,
+      up: 0,
+      depth: 15,
+      every: 2,
+      wind: [0.1, 0.2, 0.3],
+      spread: 1,
+    } as const;
+    const flight = createFlight();
+    const seen = new Map<readonly string[], Set<number>>();
+    const fly = (cargo: readonly string[], seconds: number) => {
+      for (let time = 0; time < seconds; time += 0.1) {
+        const view = flight.fly(berth, cargo, {
+          aspect: 1.8,
+          seconds: time,
+          elapsed: 0.1,
+          fresh: false,
+        });
+        for (const drop of view.drops) {
+          const labels = seen.get(drop.cargo) ?? new Set();
+          seen.set(drop.cargo, labels.add(drop.label));
+        }
+      }
+      return flight.still(berth, cargo, 1.8);
+    };
+    const [first, second] = [cargoOf(null), cargoOf("network")];
+
+    fly(first, 40);
+    expect(seen.get(first)?.size).toBe(first.length);
+    expect(seen.has(second)).toBe(false);
+    const { cargo, drops } = fly(second, 20);
+    expect(seen.get(second)?.size).toBe(second.length);
+    expect(cargo).toBe(second);
+    expect(drops.length).toBeGreaterThan(1);
   });
 
   it("renders credentials and grouped courses", () => {

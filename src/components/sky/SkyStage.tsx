@@ -3,13 +3,13 @@ import { cargoOf } from "../../data/cargo";
 import { projects } from "../../data/projects";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { Theme } from "../../hooks/useTheme";
+import { createFlight, type Berth } from "../../sky/flight";
 import { blendPalettes, palettes, type Hour } from "../../sky/palettes";
-import type { ShipShape } from "../../sky/ship";
 import { createSky } from "../../sky/sky";
 
 /** Pixels per frame, and the least that still looks like clouds. */
 const BUDGET = { wide: 620_000, narrow: 260_000, least: 100_000 };
-/** Pixels of the canvas with the ship, which stays sharp over soft clouds. */
+/** Pixels of the canvas with the aeroplane, sharp over the soft clouds. */
 const CANVAS = 1_500_000;
 /** Share of the pixels drawn while the page scrolls, so scrolling stays smooth. */
 const MOVING = 0.3;
@@ -23,42 +23,135 @@ const ends: Record<Theme, { home: Hour; contact: Hour }> = {
   dark: { home: "moonrise", contact: "sunrise" },
 };
 
-/** Room for a long ship on a wide window, for a tall one on a phone. */
-const shapes: Record<"wide" | "tall", ShipShape> = {
-  wide: { bays: 5, tiers: 3 },
-  tall: { bays: 3, tiers: 4 },
-};
+type Berths = Record<"home" | "project" | "approach" | "contact", Berth>;
 
-/** Where the ship sails: sideways in heights of the window, depth, course. */
-const berths = {
+/** Where the aeroplane flies in a window of each form. */
+const berths: Record<"wide" | "low" | "tall", Berths> = {
   wide: {
-    home: { side: 0, depth: 15.5, course: 0.42 },
-    project: { side: -0.58, depth: 19, course: 0.5 },
-    approach: { side: 0.56, depth: 18, course: 0.42 },
-    contact: { side: 0.56, depth: 18, course: 0.42 },
+    home: {
+      side: 0.66,
+      up: -0.035,
+      depth: 12.6,
+      every: 1.9,
+      wind: [0.8, 0.13, 0.08],
+      spread: 0,
+    },
+    project: {
+      side: -0.28,
+      up: -0.09,
+      depth: 16,
+      every: 2.8,
+      wind: [0.55, 0.16, 0.12],
+      spread: 0,
+    },
+    approach: {
+      side: 0.56,
+      up: -0.04,
+      depth: 15,
+      every: 3.4,
+      wind: [0.2, 0.19, 0.2],
+      spread: 1,
+    },
+    contact: {
+      side: 0.56,
+      up: -0.04,
+      depth: 15,
+      every: 3.4,
+      wind: [0.2, 0.19, 0.2],
+      spread: 1,
+    },
   },
   // A phone held sideways has little sky between the texts.
   low: {
-    home: { side: 0.02, depth: 27, course: 0.42 },
-    project: { side: -0.4, depth: 27, course: 0.5 },
-    approach: { side: 0.6, depth: 24, course: 0.42 },
-    contact: { side: 0.6, depth: 24, course: 0.42 },
+    home: {
+      side: 0.5,
+      up: -0.04,
+      depth: 20,
+      every: 2,
+      wind: [0.8, 0.2, 0.1],
+      spread: 0,
+    },
+    project: {
+      side: -0.5,
+      up: -0.06,
+      depth: 20,
+      every: 2.8,
+      wind: [0.2, 0.2, 0.2],
+      spread: 1,
+    },
+    approach: {
+      side: 0.6,
+      up: -0.04,
+      depth: 20,
+      every: 2.8,
+      wind: [0.2, 0.2, 0.1],
+      spread: 1,
+    },
+    contact: {
+      side: 0.6,
+      up: -0.04,
+      depth: 20,
+      every: 2.8,
+      wind: [0.2, 0.2, 0.1],
+      spread: 1,
+    },
   },
   tall: {
-    home: { side: 0, depth: 17.5, course: 0.62 },
-    project: { side: 0, depth: 17.5, course: 0.62 },
-    approach: { side: 0, depth: 17.5, course: 0.62 },
-    // It sails away to leave the place to the text.
-    contact: { side: 0.75, depth: 17.5, course: 0.3 },
+    home: {
+      side: 0.12,
+      up: -0.03,
+      depth: 18,
+      every: 2.8,
+      wind: [0.1, 0.17, 0.4],
+      spread: 1,
+    },
+    project: {
+      side: 0.1,
+      up: -0.1,
+      depth: 17,
+      every: 2.8,
+      wind: [0.1, 0.18, 0.36],
+      spread: 1,
+    },
+    approach: {
+      side: 0.1,
+      up: -0.1,
+      depth: 17,
+      every: 2.8,
+      wind: [0.1, 0.18, 0.36],
+      spread: 1,
+    },
+    // It flies away to leave the place to the text.
+    contact: {
+      side: 0.9,
+      up: 0.1,
+      depth: 17,
+      every: 0,
+      wind: [0.1, 0.18, 0.3],
+      spread: 0,
+    },
   },
 };
-const WATER = -1.12;
 /** Speed of the clouds, to the left and towards the reader. */
-const WIND = [0.11, 0.03];
-/** Milliseconds for the old cargo to leave. */
-const LEAVING = 450;
+const WIND = [0.24, 0.04];
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+/** Keeps the aeroplane inside of the window and, at the start, off the text. */
+const fitted = (berth: Berth, form: keyof typeof berths, aspect: number) => {
+  const { depth } = berth;
+  const side =
+    form === "tall" ? berth.side : Math.min(berth.side, aspect / 2 - 0.3);
+  const text = document.querySelector(".home__title p");
+  if (berth !== berths[form].home || !text) return { ...berth, side };
+  const { right, bottom } = text.getBoundingClientRect();
+  const height = window.innerHeight;
+  const tail = side - 3.8 / depth;
+  if ((right - window.innerWidth / 2) / height < tail)
+    return { ...berth, side };
+  const free = 0.5 - (bottom + window.scrollY) / height - 1.75 / depth - 0.02;
+  return { ...berth, side, up: Math.max(-0.14, Math.min(berth.up, free)) };
+};
 
 /** What the reader looks at: which light, and how much mist is in front. */
 const readScroll = (theme: Theme) => {
@@ -88,7 +181,7 @@ const readScroll = (theme: Theme) => {
 
   const place = places.findLast(({ top }) => top < height * 0.6);
   let hour = place?.hour;
-  // The ship takes the cargo of a project before the reader gets there.
+  // The aeroplane takes the cargo of a project before the reader gets there.
   let berth: keyof typeof berths.wide = dive < 1 ? "home" : "project";
   let cargo = place?.slug ?? (dive < 1 ? null : places[0].slug);
   hour ??= dive < 1 ? ends[theme].home : places[0].hour;
@@ -137,11 +230,9 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     let scrolledAt = -Infinity;
     let altitude = 0.62;
     let travel = window.scrollY;
-    let cargo = state.cargo;
-    let leaving = cargo;
-    let cargoSince = -Infinity;
     let fontReady = false;
-    let ship = { side: 0, depth: 0, course: 0 };
+    let seenAt = -Infinity;
+    const flight = createFlight();
     let look: [number, number] = [0, 0];
     let target: [number, number] = [0, 0];
 
@@ -154,44 +245,21 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       return Math.max(Math.min(budget, BUDGET.least), budget * MOVING);
     };
 
-    const shipAt = (
-      now: number,
-      width: number,
-      height: number,
-      ease: (seconds: number) => number,
-    ) => {
-      const form = width < height ? "tall" : "wide";
-      const wanted = berths[height < 480 ? "low" : form][state.berth];
-      const step = ship.depth === 0 ? 1 : ease(1.1);
-      ship = {
-        side: ship.side + (wanted.side - ship.side) * step,
-        depth: ship.depth + (wanted.depth - ship.depth) * step,
-        course: ship.course + (wanted.course - ship.course) * step,
-      };
-      if (cargoSince === -Infinity) cargoSince = now - LEAVING;
-      // The old cargo goes up first, then the new one comes down.
-      if (state.cargo !== cargo && now - cargoSince > LEAVING) {
-        cargoSince = now;
-        leaving = cargo;
-        cargo = state.cargo;
-      }
-      const since = now - cargoSince;
-      const leaves = !still && since < LEAVING;
-      const wave = still ? 0 : now / 1000;
-      return {
-        place: [
-          (ship.side * ship.depth) / 1.15,
-          WATER + Math.sin(wave * 0.7) * 0.05,
-          -ship.depth,
-        ] as const,
-        course: ship.course,
-        roll: Math.sin(wave * 0.55) * 0.018,
-        pitch: Math.sin(wave * 0.43 + 1) * 0.012,
-        loaded: still || leaves ? 99 : (since - LEAVING) / 1000,
-        lift: leaves ? (since / LEAVING) ** 2 * 9 : 0,
-        cargo: cargoOf(leaves ? leaving : cargo),
-        shape: shapes[form],
-      };
+    const flightAt = (now: number, width: number, height: number) => {
+      const form = height < 480 ? "low" : width < height ? "tall" : "wide";
+      const cargo = cargoOf(state.cargo);
+      const aspect = width / height;
+      const berth = fitted(berths[form][state.berth], form, aspect);
+      if (still) return flight.still(berth, cargo, aspect);
+      const elapsed = now - seenAt;
+      seenAt = now;
+      return flight.fly(berth, cargo, {
+        aspect,
+        seconds: now / 1000,
+        elapsed: Math.min(elapsed, 100) / 1000,
+        // After a while behind the mist it flies in again.
+        fresh: elapsed > 1500,
+      });
     };
 
     const draw = (now: number, elapsed: number) => {
@@ -221,14 +289,14 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
       const view = {
         palette: lightRef.current,
         time: 20 + seconds + travel * 0.012,
-        // The ship sails to the right, so the clouds pass it to the left.
+        // The aeroplane flies to the right, so the clouds pass to the left.
         drift: [
           0.6 + seconds * WIND[0],
           -1 - seconds * WIND[1] - travel * 0.0006,
         ] as const,
         altitude: altitude + look[1] * 0.12,
         look,
-        ship: veiled() || !fontReady ? null : shipAt(now, width, height, ease),
+        flight: veiled() || !fontReady ? null : flightAt(now, width, height),
       };
       const toSize = (share: number) =>
         [
@@ -314,8 +382,7 @@ export const SkyStage = ({ theme }: { theme: Theme }) => {
     let timer = 0;
     const prepareNext = () => {
       if (!working || prepared >= cargoes.length) return;
-      const form = window.innerWidth < window.innerHeight ? "tall" : "wide";
-      sky?.prepare(shapes[form], cargoOf(cargoes[prepared]));
+      sky?.prepare(cargoOf(cargoes[prepared]));
       prepared += 1;
       timer = window.setTimeout(prepareNext, 700);
     };

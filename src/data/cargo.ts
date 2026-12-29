@@ -1,6 +1,6 @@
 import { projects } from "./projects";
 
-/** What the ship carries at the start and at the end of the page. */
+/** What the aeroplane drops at the start and at the end of the page. */
 const everyday = [
   "Microsoft Azure",
   "Terraform",
@@ -19,6 +19,6 @@ const everyday = [
   "PostgreSQL",
 ];
 
-/** Over a project the ship carries the technologies of that project. */
+/** Over a project it drops the technologies of that project. */
 export const cargoOf = (slug: string | null): readonly string[] =>
   projects.find((project) => project.slug === slug)?.technologies ?? everyday;

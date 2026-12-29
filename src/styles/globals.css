@@ -484,7 +484,7 @@ body {
     line-height: 1.5;
   }
 
-  /* The sky and the ship take this room, the next section says the same. */
+  /* The sky and the aeroplane take this room, the next section says the same. */
   .home__foot > p {
     display: none;
   }
@@ -687,7 +687,7 @@ body {
   background: var(--surface);
 }
 
-/* A narrow window first shows the open sky with the name and the ship. */
+/* A narrow window first shows the open sky with the name and the aeroplane. */
 @media (max-width: 1023px) {
   .project__head {
     min-height: 74vh;
@@ -1257,7 +1257,7 @@ body {
     animation-range: entry 0% entry 6rem;
   }
 
-  /* The ship comes first, its name appears once it reaches the deep sky. */
+  /* The aeroplane comes first, the name appears once it reaches the deep sky. */
   .project__head {
     animation-name: arrive;
     animation-range: entry 62vh entry 90vh;
@@ -1389,7 +1389,7 @@ body {
   }
 }
 
-/* On a narrow window the ship sails below the text, so it stays bright. */
+/* On a narrow window the aeroplane flies below the text, so it stays bright. */
 @media (max-width: 1023px) {
   .sky__shade {
     background: linear-gradient(
@@ -1458,6 +1458,11 @@ body {
   .home__actions {
     flex: 0 0 auto;
     max-width: 22rem;
+  }
+
+  /* Here the button lies on the brightest clouds. */
+  .home__actions > a:last-of-type {
+    background: rgba(7, 26, 56, 0.4);
   }
 
   .home__actions > div {
